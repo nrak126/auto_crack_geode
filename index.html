@@ -32,7 +32,7 @@
   </nav>
   <p><b>特大オート</b>　ゲームの「大物 → 特大」でブックマークを押すとすぐに開始します。通常石を売りながら、超レアが出るまで割り続けます。</p>
   <p><b>鏡面集め</b>　鉱物とランクの組み合わせを選んで開始します。出やすい産地へ移動し、該当する石を鏡面まで磨きます。成功した石は棚に飾って、その組み合わせを外します。すべてそろうと停止します。</p>
-  <p><b>確変ループ</b>　「いつもの石」か「大物」の売り場で、狙う超レアを選んで開始します。発動条件に合う石を割り、発動を確認できたら対応する窓色に絞ります。効果が切れたら発動手順に戻ります。</p>
+  <p><b>確変ループ</b>　石が並ぶ画面で、狙う超レアと確変中の売り場を選びます。発動したら、おすすめの売り場か大聖堂で、対応する窓の石を割ります。効果が切れたら発動手順に戻ります。</p>
   <p><b>大聖堂金策</b>　「晶洞 → 大聖堂」で開始。安い石から窓を開け、「中は石だけ」の札だけ買って割ります。大聖堂アメジストのSは粗磨きと中磨きをして売ります。ひびが入ったときはその時点で売ります。一致する札がなければドームを開いてから大聖堂に戻ります。</p>
   <p>どのモードでも、0.001%の超レアが出たらその画面で停止します。</p>
   <p>鏡面集めと確変ループは、所持金が1億円未満か、次の購入・窓代で1億円を割るときに停止します。</p>
@@ -155,6 +155,7 @@ function runGeodeAuto(mode) {
   let running = true;
   let cracked = 0;
   let boostRecipe = null;
+  let boostInCathedral = false;
   let mirrorTargets = [];
   let cashCeiling = Infinity;
   const stopSignal = Symbol('stopped');
@@ -366,9 +367,8 @@ function runGeodeAuto(mode) {
   }
 
   async function chooseShop({lot, tier}) {
-    const matches = () => tier
-      ? currentView()?.category === 'big' && currentView()?.key === tier
-      : currentView()?.category === 'n' && currentView()?.key === lot;
+    const category = ['D', 'K'].includes(tier) ? 'dome' : tier ? 'big' : 'n';
+    const matches = () => currentView()?.category === category && currentView()?.key === (tier || lot);
 
     const change = async (selector, ready) => {
       const button = document.querySelector(selector);
@@ -379,6 +379,14 @@ function runGeodeAuto(mode) {
       await waitFor(ready, '売り場の切り替えを確認できません。', 25);
       await pause(650);
     };
+
+    if (category === 'dome') {
+      if (currentView()?.category !== 'dome') {
+        await change('#modes button[data-m="dome"]', () => currentView()?.category === 'dome');
+      }
+      if (!matches()) await change(`#lots button[data-t="${tier}"]`, matches);
+      return currentView();
+    }
 
     if (matches() && readSave().lot === lot) return currentView();
     if (currentView()?.category !== 'n') {
@@ -461,6 +469,7 @@ function runGeodeAuto(mode) {
 
   async function runBoost(initialView) {
     const {key, id, name, steps, hunt} = boostRecipe;
+    const huntShop = boostInCathedral ? {tier: 'K', color: hunt.color} : hunt;
     let save = readSave();
     if (save.seen[key]) throw new Error(`${name}は発見済みのため、ゲーム内で確変の対象になりません。`);
     await waitForShop(initialView);
@@ -474,8 +483,10 @@ function runGeodeAuto(mode) {
         history = [];
         progress = 0;
       }
-      const target = remaining > 0 ? hunt : steps[progress];
-      const phase = remaining > 0 ? `確変 残り${remaining}個` : `発動手順 ${progress + 1}/${steps.length}`;
+      const target = remaining > 0 ? huntShop : steps[progress];
+      const phase = remaining > 0
+        ? `${boostInCathedral ? '大聖堂で' : ''}確変 残り${remaining}個`
+        : `発動手順 ${progress + 1}/${steps.length}`;
       display(`${name}｜${phase}｜${target.mirror ? '鏡面用の石' : target.name || target.color}を探しています`);
       const view = await chooseShop(target);
       await waitForShop(view);
@@ -553,11 +564,11 @@ function runGeodeAuto(mode) {
     checkRare();
     checkBalance();
     const view = currentView();
-    const automaticShop = mirrorMode || boostMode;
-    const requiredView = automaticShop ? view && view.category !== 'dome' :
+    const requiredView = boostMode ? Boolean(view) : mirrorMode ? view && view.category !== 'dome' :
       cathedralMode ? view?.key === 'K' : view?.key === 'G2';
     if (!canvas || !requiredView || stones().length !== view.count) {
-      const shop = automaticShop ? '「いつもの石」か「大物」' : cathedralMode ? '「晶洞 → 大聖堂」' : '「大物 → 特大」';
+      const shop = boostMode ? '「いつもの石」「大物」「晶洞」のいずれか' :
+        mirrorMode ? '「いつもの石」か「大物」' : cathedralMode ? '「晶洞 → 大聖堂」' : '「大物 → 特大」';
       throw new Error(`${shop}で石が並んだ画面から開始してください。`);
     }
     if (boostMode) return runBoost(view);
@@ -654,15 +665,23 @@ function runGeodeAuto(mode) {
   Object.assign(picker.style, {display: 'block', width: '100%', marginBottom: '10px'});
   picker.add(new Option('狙う超レアを選択', ''));
   for (const {key, name} of recipes) picker.add(new Option(name, key));
+  const huntShopPicker = document.createElement('select');
+  huntShopPicker.setAttribute('aria-label', '確変中の売り場');
+  Object.assign(huntShopPicker.style, {display: 'block', width: '100%', marginBottom: '10px'});
+  huntShopPicker.add(new Option('おすすめの売り場で狙う', 'recommended'));
+  huntShopPicker.add(new Option('大聖堂で狙う', 'cathedral'));
   startButton.textContent = '確変ループを開始';
   startButton.disabled = true;
   panel.insertBefore(picker, startButton);
+  panel.insertBefore(huntShopPicker, startButton);
   display('狙う超レアを選んで開始');
   picker.onchange = () => { startButton.disabled = !picker.value; };
   startButton.onclick = () => {
     if (!picker.value) return;
     boostRecipe = recipes.find(recipe => recipe.key === picker.value);
+    boostInCathedral = huntShopPicker.value === 'cathedral';
     picker.remove();
+    huntShopPicker.remove();
     startButton.remove();
     start();
   };
