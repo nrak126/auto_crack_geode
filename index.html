@@ -10,6 +10,7 @@
   h1 { margin: 0 0 1rem; line-height: 1.25; }
   ol { padding-left: 1.5rem; }
   li { margin: .45rem 0; }
+  .modes { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: .5rem; }
   a, button { display: inline-block; padding: .55rem .9rem; border-radius: .45rem;
     border: 1px solid #9c825c; background: #e7c790; color: #21190e; font: inherit;
     font-weight: 650; text-decoration: none; cursor: pointer; }
@@ -23,16 +24,18 @@
     <li>使いたいリンクをChromeのブックマークバーへドラッグ。</li>
     <li>ゲームで石が並ぶ画面を表示し、登録したブックマークを押す。</li>
   </ol>
-  <a id="launch" draggable="true">💎 特大オート</a>
-  <a id="launch-mirror" draggable="true">💎 鏡面集め</a>
-  <a id="launch-boost" draggable="true">💎 確変ループ</a>
-  <a id="launch-cathedral" draggable="true">💎 大聖堂金策</a>
+  <nav class="modes" aria-label="自動操作モード">
+    <a id="launch" draggable="true">💎 特大オート</a>
+    <a id="launch-mirror" draggable="true">💎 鏡面集め</a>
+    <a id="launch-boost" draggable="true">💎 確変ループ</a>
+    <a id="launch-cathedral" draggable="true">💎 大聖堂金策</a>
+  </nav>
+  <p><b>特大オート</b>　ゲームの「大物 → 特大」でブックマークを押すとすぐに開始します。通常石を売りながら、超レアが出るまで割り続けます。</p>
   <p><b>鏡面集め</b>　鉱物とランクの組み合わせを選んで開始します。出やすい産地へ移動し、該当する石を鏡面まで磨きます。成功した石は棚に飾って、その組み合わせを外します。すべてそろうと停止します。</p>
   <p><b>確変ループ</b>　「いつもの石」か「大物」の売り場で、狙う超レアを選んで開始します。発動条件に合う石を割り、発動を確認できたら対応する窓色に絞ります。効果が切れたら発動手順に戻ります。</p>
   <p><b>大聖堂金策</b>　「晶洞 → 大聖堂」で開始。安い石から窓を開け、「中は石だけ」の札だけ買って割ります。大聖堂アメジストのSは粗磨きと中磨きをして売ります。ひびが入ったときはその時点で売ります。一致する札がなければドームを開いてから大聖堂に戻ります。</p>
-  <p><b>特大オート</b>　「大物 → 特大」で開始します。指定なしでは通常石を売り、超レアが出るまで割り続けます。「Sランクの対象を指定」をオンにすると、選んだ種類のSを棚に飾るか、鏡面まで磨いて成功時に止めるか選べます。磨きでひびが入った石は売って続行します。</p>
   <p>どのモードでも、0.001%の超レアが出たらその画面で停止します。</p>
-  <p>鏡面集め・確変ループ・対象指定ありの特大オートは、所持金が1億円未満か、次の購入・窓代で1億円を割るときに停止します。</p>
+  <p>鏡面集めと確変ループは、所持金が1億円未満か、次の購入・窓代で1億円を割るときに停止します。</p>
   <p>止めるにはゲーム右下の「停止」か Esc。再開するときは、石が並んだ画面に戻してからブックマークを押してください。</p>
   <details>
     <summary>ドラッグで登録できない場合</summary>
@@ -153,8 +156,6 @@ function runGeodeAuto(mode) {
   let cracked = 0;
   let boostRecipe = null;
   let mirrorTargets = [];
-  let selectedSKinds = null;
-  let polishSelectedS = false;
   let cashCeiling = Infinity;
   const stopSignal = Symbol('stopped');
   const display = message => {
@@ -189,7 +190,7 @@ function runGeodeAuto(mode) {
   }
 
   function checkBalance(cost = 0) {
-    if (cathedralMode || (mode === 'xl' && !selectedSKinds?.size)) return;
+    if (!mirrorMode && !boostMode) return;
     const balance = Math.min(priceFrom(label('money')), cashCeiling);
     if (!Number.isFinite(balance) || !Number.isFinite(cost)) {
       throw new Error('所持金または支払い額を読み取れません。');
@@ -294,23 +295,6 @@ function runGeodeAuto(mode) {
       if (visible(byId('rCr'))) return false;
     }
     return true;
-  }
-
-  async function putAwayStone() {
-    const name = label('rName');
-    const isS = label('rGr') === 'S';
-    if (cathedralMode && name === '大聖堂アメジスト' && isS) await polishStone(2);
-    const save = isS && selectedSKinds?.has(name);
-    if (save && polishSelectedS) {
-      if (await polishStone(4)) {
-        stop(`${name}（S）が鏡面仕上げになりました。`);
-        throw stopSignal;
-      }
-    } else if (save) {
-      await keepStone(`${name}（S）`);
-      return;
-    }
-    await settleStone();
   }
 
   async function keepStone(description) {
@@ -592,7 +576,10 @@ function runGeodeAuto(mode) {
       }
       await buyAndCrack(match, targetColor);
       display(`${label('rName')} ${label('rGr')}`.trim());
-      await putAwayStone();
+      if (cathedralMode && label('rName') === '大聖堂アメジスト' && label('rGr') === 'S') {
+        await polishStone(2);
+      }
+      await settleStone();
       await pause(700);
     }
   }
@@ -605,7 +592,7 @@ function runGeodeAuto(mode) {
     run().catch(error => { if (error !== stopSignal) stop(error.message); });
   }
 
-  if (cathedralMode) {
+  if (cathedralMode || mode === 'xl') {
     start();
     return;
   }
@@ -615,50 +602,6 @@ function runGeodeAuto(mode) {
   startButton.type = 'button';
   startButton.style.marginRight = '8px';
   panel.insertBefore(startButton, stopButton);
-
-  if (mode === 'xl') {
-    const options = document.createElement('div');
-    options.style.marginBottom = '10px';
-    const configure = document.createElement('label');
-    const enabled = document.createElement('input');
-    enabled.type = 'checkbox';
-    configure.append(enabled, ' Sランクの対象を指定');
-    const list = document.createElement('fieldset');
-    list.hidden = true;
-    Object.assign(list.style, {margin: '6px 0', padding: '6px', maxHeight: 'min(46vh, 210px)', overflowY: 'auto'});
-    const legend = document.createElement('legend');
-    legend.textContent = '対象の種類と処理';
-    const treatment = document.createElement('select');
-    treatment.setAttribute('aria-label', '指定したSランクの扱い');
-    Object.assign(treatment.style, {display: 'block', width: '100%', marginBottom: '8px'});
-    treatment.add(new Option('そのまま棚に飾る', 'keep'));
-    treatment.add(new Option('鏡面まで磨く', 'mirror'));
-    const grid = document.createElement('div');
-    Object.assign(grid.style, {display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '4px'});
-    const inputs = minerals.map(({name}) => {
-      const row = document.createElement('label');
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.value = name;
-      row.append(input, ` ${name}`);
-      grid.append(row);
-      return input;
-    });
-    list.append(legend, treatment, grid);
-    options.append(configure, list);
-    panel.insertBefore(options, startButton);
-    enabled.onchange = () => { list.hidden = !enabled.checked; };
-    startButton.textContent = '開始';
-    display('開始待ち');
-    startButton.onclick = () => {
-      selectedSKinds = enabled.checked ? new Set(inputs.filter(input => input.checked).map(input => input.value)) : null;
-      polishSelectedS = enabled.checked && treatment.value === 'mirror';
-      options.remove();
-      startButton.remove();
-      start();
-    };
-    return;
-  }
 
   if (mirrorMode) {
     const list = document.createElement('div');
