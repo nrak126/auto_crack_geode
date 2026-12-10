@@ -96,12 +96,12 @@
     <p>安い石から窓を磨き、「中は石だけ」と表示された石を買って割ります。この表示は購入前の見え方で、割ると鉱物が出る場合があります。Sランクの大聖堂アメジストは粗磨きと中磨きのあとに売り、その他の通常石はそのまま売ります。途中でひびが入れば、その時点で売ります。該当する石がなければ、アメジストドームを経由して大聖堂の品ぞろえを入れ替えます。</p>
     <h3>鏡面厳選</h3>
     <p><strong>鏡面</strong>は、石にひびを入れず、粗磨きから4段階目まで磨ききった仕上がりです。鏡面厳選では、欲しい鉱物とランク（S・A・B・C）の組み合わせを複数指定し、その仕上がりの石を標本棚に集めます。</p>
-    <p>選択済みの鏡面をすべて揃える見込み時間で、産地・サイズ・窓の色を選びます。入手しにくい鉱物を探しながら、同じ売り場でほかの対象も狙います。</p>
+    <p>選択済みの鏡面をすべて揃える見込み時間で、産地・サイズ・窓の色を選びます。優先する窓が見つからなければ、すでに見えた窓の石を割る場合と、すぐ入れ替える場合を比べます。</p>
     <p>「Sランクを優先」を有効にすると、選んだSランクの鏡面が早く揃う見込みの売り場とサイズを選び、狙いの鉱物が出やすい窓から探します。窓で中身の手がかりを見て、ランクは割ったあとに確認します。</p>
     <p>優先する窓が見つからなければ、同じ売り場ですでに確認した窓から、選んだA・B・Cランクの対象が十分狙える石も割ります。割った結果が選んだ鉱物とランクの組み合わせなら、鏡面を目指して磨きます。指定したSランクが揃ったら、残りの対象を基準に探します。</p>
     <p>「棚から未所持を選ぶ」は、解放済みで指定できる組み合わせのうち、そのランクの鏡面が標本棚にないものを選びます。対象は実行中に変更できます。鏡面を棚に飾った組み合わせは対象から外れ、残りがそろうと停止します。対象外の通常石や、磨きの途中でひびが入った石は売ります。</p>
     <h3>晶洞の鏡面厳選</h3>
-    <p>アメジストドームと大聖堂で出る鉱物の鏡面を集めます。売り場・鉱物・ランクの組み合わせを区別するので、同じ鉱物・ランクでも、ドームと大聖堂の標本をそれぞれ狙えます。売り場と窓は、鏡面厳選と同じ基準で選びます。</p>
+    <p>アメジストドームと大聖堂で出る鉱物の鏡面を集めます。売り場・鉱物・ランクの組み合わせを区別するので、同じ鉱物・ランクでも、ドームと大聖堂の標本をそれぞれ狙えます。窓の選び方は鏡面厳選と共通で、優先する窓がなければ、割る場合と入れ替える場合の見込み時間を比べます。</p>
     <h3>超レア厳選</h3>
     <p><strong>超レア</strong>は、ゲームで「0.001%の超レア」と表示される5種類の鉱物です。アレキサンドライト、ターフェアイト、グランディディエライト、ペイナイト、ベニトアイトが対象です。</p>
     <p>種類を指定すると、おすすめの売り場か大聖堂で、その鉱物に対応する窓の色や表示の石に絞って割ります。未発見の種類では、対象が出やすくなる<strong>確変</strong>の発動手順も自動で行い、確変が切れたら発動手順に戻ります。発見履歴にある種類は通常抽選で探します。</p>
@@ -933,11 +933,12 @@ function runGeodeAuto(mode) {
   }
 
   const mirrorPolishSeconds = 2;
+  const mirrorRestockSeconds = 1.3;
 
   function mirrorTimePerProbe(chance, work, slots) {
     const noMatch = Math.pow(Math.max(0, 1 - chance), slots);
     const probes = (1 - noMatch) / chance;
-    return .7 + work + noMatch * 1.3 / probes;
+    return .7 + work + noMatch * mirrorRestockSeconds / probes;
   }
 
   function mirrorShopPlans(selection, save) {
@@ -990,17 +991,11 @@ function runGeodeAuto(mode) {
     if (!reachable.length) return;
 
     const selectedS = mirrorPreferS ? reachable.filter(index => selection[index].grade === 'S') : [];
-    const best = planMirrorCompletion(plans, selectedS.length ? selectedS : reachable, soloTimes, staying);
-    const plan = {...best.plan, completionScores: completionWindowScores(best.windows)};
-    if (selectedS.length) {
-      const otherRanks = new Set(reachable.filter(index => selection[index].grade !== 'S'));
-      // 単独で狙う時間の節約が、見えている石を割って磨く時間以上の窓を拾う。
-      const additional = completionCandidates(plan.bySize, otherRanks, soloTimes, null)
-        .filter(window => window.weighted >= window.work);
-      plan.additionalScores = completionWindowScores(additional);
-      plan.sFirst = true;
-    }
-    return plan;
+    const priorityTargets = selectedS.length ? selectedS : reachable;
+    const best = planMirrorCompletion(plans, priorityTargets, soloTimes, staying);
+    return {...best.plan, completionScores: completionWindowScores(best.windows), sFirst: selectedS.length > 0,
+      timeSavings: visibleTargets => priorityTargets.length === reachable.length && best.timeSavings ? best.timeSavings :
+        mirrorCompletionSavings(plans, selection, reachable, soloTimes, staying, visibleTargets)};
   }
 
   function completionCandidates(bySize, active, times, after) {
@@ -1081,7 +1076,37 @@ function runGeodeAuto(mode) {
       best = bestCompletionPolicy(plans, new Set(after.keys()), soloTimes, after, staying);
       remainingTimes[mask] = best.score;
     }
-    return best;
+    const timeSavings = new Map(targets.map((index, bit) =>
+      [index, Math.max(0, remainingTimes[full] - remainingTimes[full ^ (1 << bit)])]));
+    return {...best, timeSavings};
+  }
+
+  function mirrorCompletionSavings(plans, selection, targets, soloTimes, staying, visibleTargets) {
+    if (targets.length <= 5) return planMirrorCompletion(plans, targets, soloTimes, staying).timeSavings;
+
+    // 対象が多い場合は、同じ窓で狙える対象のまとまりごとに残り時間を近似する。
+    const groupBy = (indices, keyFor) => {
+      const groups = new Map();
+      for (const index of indices) {
+        const key = keyFor(selection[index].mineral);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(index);
+      }
+      return [...groups.values()];
+    };
+    const groups = groupBy(targets, mineral => `${mineral.tier || ''}:${mineral.color}`)
+      .flatMap(group => group.length <= 5 ? [group] : groupBy(group, mineral => mineral.type));
+    const savings = new Map();
+    for (const group of groups) {
+      if (!group.some(index => visibleTargets.has(index))) continue;
+      if (group.length === 1) {
+        savings.set(group[0], soloTimes[group[0]]);
+        continue;
+      }
+      const {timeSavings} = planMirrorCompletion(plans, group, soloTimes, staying);
+      for (const [index, seconds] of timeSavings) savings.set(index, seconds);
+    }
+    return savings;
   }
 
   function completionWindowScores(windows) {
@@ -1114,18 +1139,29 @@ function runGeodeAuto(mode) {
       const color = await revealWindow(choice);
       if (choice.scores.has(color)) return {...choice, color};
     }
-    if (!plan.additionalScores || selection !== mirrorTargets) return null;
-    let additional;
-    for (const choice of choices) {
+    if (selection !== mirrorTargets) return null;
+    const knownChoices = choices.flatMap(choice => {
       const color = windowColor(stones()[choice.index]);
-      const score = plan.additionalScores.get(choice.size.key)?.get(color);
-      if (!score) continue;
-      const value = score / choice.windows.get(color).chance;
-      if (!additional || value > additional.value || (value === additional.value && choice.price < additional.price)) {
-        additional = {...choice, color, value};
+      const window = choice.windows.get(color);
+      return window?.outcomes.size ? [{...choice, color, window}] : [];
+    });
+    if (!knownChoices.length) return null;
+    const visibleTargets = new Set(knownChoices.flatMap(({window}) => [...window.outcomes.keys()]));
+    const savings = plan.timeSavings(visibleTargets);
+    let best;
+    for (const choice of knownChoices) {
+      const {window} = choice;
+      // 入れ替えを避ける時間と収集時間の短縮から、割り・磨き時間を引く。
+      let improvement = mirrorRestockSeconds - choice.size.cutSeconds;
+      for (const [index, outcome] of window.outcomes) {
+        improvement += (outcome.finished * (savings.get(index) ?? 0) - outcome.steps * mirrorPolishSeconds) / window.chance;
+      }
+      if (improvement > 0 && (!best || improvement > best.improvement ||
+          (improvement === best.improvement && choice.price < best.price))) {
+        best = {...choice, improvement};
       }
     }
-    return additional ?? null;
+    return best ?? null;
   }
 
   function shelfMirrors(save) {
