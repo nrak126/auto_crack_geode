@@ -96,10 +96,11 @@
     <p>安い石から窓を磨き、「中は石だけ」と表示された石を買って割ります。この表示は購入前の見え方で、割ると鉱物が出る場合があります。Sランクの大聖堂アメジストは粗磨きと中磨きのあとに売り、その他の通常石はそのまま売ります。途中でひびが入れば、その時点で売ります。該当する石がなければ、アメジストドームを経由して大聖堂の品ぞろえを入れ替えます。</p>
     <h3>鏡面厳選</h3>
     <p><strong>鏡面</strong>は、石にひびを入れず、粗磨きから4段階目まで磨ききった仕上がりです。鏡面厳選では、欲しい鉱物とランク（S・A・B・C）の組み合わせを複数指定し、その仕上がりの石を標本棚に集めます。</p>
-    <p>対象のうち見つけやすい組み合わせを優先し、産地・サイズ・窓の色を選びます。「Sランクを優先」は探す順番を変える設定です。割った石が選択済みの組み合わせなら、S以外も鏡面を目指して磨きます。</p>
+    <p>選択済みの鏡面をすべて揃える見込み時間で、産地・サイズ・窓の色を選びます。入手しにくい鉱物を探しながら、同じ売り場でほかの対象も狙います。</p>
+    <p>「Sランクを優先」を有効にすると、選択済みのSランクだけを基準に売り場と優先する窓を選びます。優先する窓がなければ、途中で見えた窓のうち、ほかの選択対象が十分狙える石も割ります。割った石はすべての選択対象と照合します。Sランクが揃ったら、残りの対象を基準にします。</p>
     <p>「棚から未所持を選ぶ」は、解放済みで指定できる組み合わせのうち、そのランクの鏡面が標本棚にないものを選びます。対象は実行中に変更できます。鏡面を棚に飾った組み合わせは対象から外れ、残りがそろうと停止します。対象外の通常石や、磨きの途中でひびが入った石は売ります。</p>
     <h3>晶洞の鏡面厳選</h3>
-    <p>アメジストドームと大聖堂で出る鉱物の鏡面を集めます。売り場・鉱物・ランクの組み合わせを区別するので、同じ鉱物・ランクでも、ドームと大聖堂の標本をそれぞれ狙えます。複数指定、棚からの未所持選択、Sランク優先も使えます。</p>
+    <p>アメジストドームと大聖堂で出る鉱物の鏡面を集めます。売り場・鉱物・ランクの組み合わせを区別するので、同じ鉱物・ランクでも、ドームと大聖堂の標本をそれぞれ狙えます。売り場と窓は、鏡面厳選と同じ基準で選びます。</p>
     <h3>超レア厳選</h3>
     <p><strong>超レア</strong>は、ゲームで「0.001%の超レア」と表示される5種類の鉱物です。アレキサンドライト、ターフェアイト、グランディディエライト、ペイナイト、ベニトアイトが対象です。</p>
     <p>種類を指定すると、おすすめの売り場か大聖堂で、その鉱物に対応する窓の色や表示の石に絞って割ります。未発見の種類では、対象が出やすくなる<strong>確変</strong>の発動手順も自動で行い、確変が切れたら発動手順に戻ります。発見履歴にある種類は通常抽選で探します。</p>
@@ -894,35 +895,37 @@ function runGeodeAuto(mode) {
     available.forEach((mineral, index) => {
       const chance = mineral.type === 'nodule' ? (1 - hollow) * .2 : hollow * weights[index] / filledWeight;
       if (chance === 0) return;
-      const targetChance = gradesForStone.reduce((sum, fraction, grade) =>
-        sum + (targets.get(mineral.type)?.has(grades[grade]) ? fraction : 0), 0);
-      addMirrorWindow(windows, mineral.color, chance, targetChance, polish.get(mineral.type));
+      addMirrorWindow(windows, mineral.color, chance, targets.get(mineral.type), gradesForStone, polish.get(mineral.type));
     });
     return windows;
   }
 
-  function addMirrorWindow(windows, color, chance, targetChance, effort) {
-    const window = windows.get(color) || {chance: 0, finished: 0, steps: 0};
+  function addMirrorWindow(windows, color, chance, gradeTargets, gradeRates, effort) {
+    const window = windows.get(color) || {chance: 0, outcomes: new Map()};
     window.chance += chance;
-    window.finished += chance * targetChance * effort.success;
-    window.steps += chance * targetChance * effort.steps;
+    for (const [grade, index] of gradeTargets || []) {
+      const selected = chance * gradeRates[grades.indexOf(grade)];
+      if (!selected) continue;
+      const finished = selected * effort.success;
+      const steps = selected * effort.steps;
+      window.outcomes.set(index, {finished, steps});
+    }
     windows.set(color, window);
   }
 
-  function crystalWindowRates(size, selection, polish) {
+  function crystalWindowRates(size, targets, polish) {
     const windows = new Map();
     const filled = size.gradeRates.reduce((sum, weight) => sum + weight, 0);
+    const gradeRates = size.gradeRates.map(rate => rate / filled);
     for (const mineral of crystalMinerals.filter(item => item.tier === size.key)) {
-      const selected = grade => selection.some(item =>
-        item.mineral.tier === mineral.tier && item.mineral.type === mineral.type && item.grade === grade);
-      const requested = size.gradeRates.reduce((sum, weight, index) => sum + (selected(grades[index]) ? weight : 0), 0);
+      const gradeTargets = targets.get(`${size.key}:${mineral.type}`);
       const typeRate = crystalTypeRates[mineral.type];
       const effort = polish.get(mineral.type);
-      addMirrorWindow(windows, mineral.color, typeRate * filled, requested / filled, effort);
+      addMirrorWindow(windows, mineral.color, typeRate * filled, gradeTargets, gradeRates, effort);
 
       // 大聖堂の最上判定は空の窓。復活した場合は大聖堂アメジストSに変わる。
       if (size.key === 'K' && mineral.type === 'amethyst') {
-        addMirrorWindow(windows, empty.color, .16, selected('S') ? .42 : 0, effort);
+        addMirrorWindow(windows, empty.color, .16, gradeTargets, [.42, 0, 0, 0], effort);
       }
     }
     return windows;
@@ -930,44 +933,19 @@ function runGeodeAuto(mode) {
 
   const mirrorPolishSeconds = 2;
 
-  function mirrorWindowValue(window, cutSeconds) {
-    return window.finished / (window.chance * cutSeconds + window.steps * mirrorPolishSeconds);
+  function mirrorTimePerProbe(chance, work, slots) {
+    const noMatch = Math.pow(Math.max(0, 1 - chance), slots);
+    const probes = (1 - noMatch) / chance;
+    return .7 + work + noMatch * 1.3 / probes;
   }
 
-  function scoreMirrorShop(shop, tier, bySize) {
-    const ranked = bySize.flatMap(({size, windows}) => {
-      const share = size.share || 1;
-      return [...windows.values()].filter(window => window.finished > 0).map(window => ({
-        chance: share * window.chance,
-        finished: share * window.finished,
-        seconds: share * (window.chance * size.cutSeconds + window.steps * mirrorPolishSeconds),
-        value: mirrorWindowValue(window, size.cutSeconds)
-      }));
-    }).sort((first, second) => second.value - first.value);
-    let chance = 0;
-    let finished = 0;
-    let work = 0;
-    let best;
-    // 確率の高い窓から順に許容し、見切り・入れ替えも含めて比較する。
-    for (const window of ranked) {
-      chance += window.chance;
-      finished += window.finished;
-      work += window.seconds;
-      const noMatch = Math.pow(Math.max(0, 1 - chance), tier ? 2 : 3);
-      const probes = (1 - noMatch) / chance;
-      const seconds = probes * (.7 + work) + noMatch * 1.3;
-      const rate = probes * finished / seconds;
-      if (!best || rate > best.rate) best = {shop, tier, bySize, rate, cutoff: window.value};
-    }
-    return best;
-  }
-
-  function planMirrorRoute(selection, save, currentTier) {
+  function mirrorShopPlans(selection, save) {
     const targets = new Map();
-    for (const {mineral, grade} of selection) {
-      if (!targets.has(mineral.type)) targets.set(mineral.type, new Set());
-      targets.get(mineral.type).add(grade);
-    }
+    selection.forEach(({mineral, grade}, index) => {
+      const key = mineral.tier ? `${mineral.tier}:${mineral.type}` : mineral.type;
+      if (!targets.has(key)) targets.set(key, new Map());
+      targets.get(key).set(grade, index);
+    });
     const gradesBySize = {normal: mirrorGradeRates(false), big: mirrorGradeRates(true)};
     const polish = new Map(minerals.map(mineral => {
       let success = 1;
@@ -983,11 +961,10 @@ function runGeodeAuto(mode) {
     if (crystalMirrorMode) {
       for (const size of crystalShops) {
         if (budget < size.price * 1.2) continue;
-        const windows = crystalWindowRates(size, selection, polish);
-        plans.push(scoreMirrorShop({name: '晶洞', price: 1}, size.key, [{size, windows}]));
+        const windows = crystalWindowRates(size, targets, polish);
+        plans.push({shop: {name: '晶洞', price: 1}, tier: size.key, bySize: [{size, windows}]});
       }
-      return plans.filter(Boolean).sort((first, second) =>
-        second.rate - first.rate || Number(second.tier === currentTier) - Number(first.tier === currentTier))[0];
+      return plans;
     }
 
     for (const shop of mirrorLots) {
@@ -996,12 +973,123 @@ function runGeodeAuto(mode) {
         const sizes = mirrorSizes.filter(size => tier ? size.key === tier : !size.title);
         if (budget < sizes[0].price * shop.price * 1.2) continue;
         const bySize = sizes.map(size => ({size, windows: mirrorWindowRates(shop, size, targets, save, gradesBySize, polish)}));
-        plans.push(scoreMirrorShop(shop, tier, bySize));
+        plans.push({shop, tier, bySize});
       }
     }
-    const staying = plan => plan.shop.lot === save.lot && plan.tier === currentTier;
-    return plans.filter(Boolean).sort((first, second) =>
-      second.rate - first.rate || Number(staying(second)) - Number(staying(first)))[0];
+    return plans;
+  }
+
+  function planMirrorRoute(selection, save, currentTier) {
+    const plans = mirrorShopPlans(selection, save);
+    const staying = plan => plan.tier === currentTier && (crystalMirrorMode || plan.shop.lot === save.lot);
+    const unitWeights = Array(selection.length).fill(1);
+    const soloTimes = unitWeights.map((_, index) =>
+      bestCompletionPolicy(plans, new Set([index]), unitWeights, null, staying)?.score ?? Infinity);
+    const reachable = [...soloTimes.keys()].filter(index => Number.isFinite(soloTimes[index]));
+    if (!reachable.length) return;
+
+    const selectedS = mirrorPreferS ? reachable.filter(index => selection[index].grade === 'S') : [];
+    const best = planMirrorCompletion(plans, selectedS.length ? selectedS : reachable, soloTimes, staying);
+    const plan = {...best.plan, completionScores: completionWindowScores(best.windows)};
+    if (selectedS.length) {
+      const otherRanks = new Set(reachable.filter(index => selection[index].grade !== 'S'));
+      // 単独で狙う時間の節約が、見えている石を割って磨く時間以上の窓を拾う。
+      const additional = completionCandidates(plan.bySize, otherRanks, soloTimes, null)
+        .filter(window => window.weighted >= window.work);
+      plan.additionalScores = completionWindowScores(additional);
+      plan.sFirst = true;
+    }
+    return plan;
+  }
+
+  function completionCandidates(bySize, active, times, after) {
+    return bySize.flatMap(({size, windows}) => {
+      const share = size.share || 1;
+      const candidates = [];
+      for (const [color, window] of windows) {
+        let finished = 0;
+        let weighted = 0;
+        let future = 0;
+        let steps = 0;
+        for (const [index, outcome] of window.outcomes) {
+          if (!active.has(index)) continue;
+          finished += outcome.finished;
+          weighted += outcome.finished * times[index];
+          future += outcome.finished * (after?.get(index) ?? 0);
+          steps += outcome.steps;
+        }
+        if (finished > 0) {
+          candidates.push({size: size.key, color, share, outcomes: window.outcomes,
+            chance: share * window.chance, finished: share * finished, weighted: share * weighted,
+            future: share * future, work: share * (window.chance * size.cutSeconds + steps * mirrorPolishSeconds)});
+        }
+      }
+      return candidates;
+    });
+  }
+
+  function bestCompletionPolicy(plans, active, times, after, staying) {
+    const orders = [candidate => candidate.weighted, candidate => candidate.finished];
+    if (after) {
+      for (const index of active) {
+        orders.push(candidate => candidate.share * (candidate.outcomes.get(index)?.finished ?? 0));
+      }
+    }
+    let best;
+    for (const plan of plans) {
+      const candidates = completionCandidates(plan.bySize, active, times, after);
+      for (const value of orders) {
+        const ranked = [...candidates].sort((first, second) =>
+          value(second) / second.work - value(first) / first.work ||
+          second.weighted / second.work - first.weighted / first.work);
+        let chance = 0;
+        let finished = 0;
+        let weighted = 0;
+        let future = 0;
+        let work = 0;
+        for (const [index, window] of ranked.entries()) {
+          chance += window.chance;
+          finished += window.finished;
+          weighted += window.weighted;
+          future += window.future;
+          work += window.work;
+          const seconds = mirrorTimePerProbe(chance, work, plan.tier ? 2 : 3);
+          // 失敗時は同じ残り集合に戻るので、前進する確率で割る。
+          const score = after ? (seconds + future) / finished : seconds / weighted;
+          if (!best || score < best.score - 1e-9 ||
+              (Math.abs(score - best.score) <= 1e-9 && staying(plan) && !staying(best.plan))) {
+            best = {plan, score, windows: ranked.slice(0, index + 1)};
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  function planMirrorCompletion(plans, targets, soloTimes, staying) {
+    if (targets.length > 5) return bestCompletionPolicy(plans, new Set(targets), soloTimes, null, staying);
+    let best;
+    // 残り集合から1件が揃った先の時間を、小さい集合から順に求める。
+    const remainingTimes = [0];
+    const full = (1 << targets.length) - 1;
+    for (let mask = 1; mask <= full; mask++) {
+      const after = new Map();
+      targets.forEach((index, bit) => {
+        if (mask & (1 << bit)) after.set(index, remainingTimes[mask ^ (1 << bit)]);
+      });
+      best = bestCompletionPolicy(plans, new Set(after.keys()), soloTimes, after, staying);
+      remainingTimes[mask] = best.score;
+    }
+    return best;
+  }
+
+  function completionWindowScores(windows) {
+    const completionScores = new Map();
+    for (const window of windows) {
+      if (!completionScores.has(window.size)) completionScores.set(window.size, new Map());
+      completionScores.get(window.size).set(window.color, window.weighted / window.share);
+    }
+    return completionScores;
   }
 
   function mirrorSizeForPrice(bySize, normalizedPrice) {
@@ -1012,18 +1100,31 @@ function runGeodeAuto(mode) {
   async function findMirrorStone(plan, selection) {
     const choices = shopChoices().filter(choice => choice.price > 0).map(choice => {
       const {size, windows} = mirrorSizeForPrice(plan.bySize, choice.price / plan.shop.price);
-      const acceptable = new Set([...windows].filter(([, window]) =>
-        mirrorWindowValue(window, size.cutSeconds) + 1e-12 >= plan.cutoff).map(([color]) => color));
-      const chance = [...acceptable].reduce((total, color) => total + windows.get(color).finished, 0);
-      return {...choice, acceptable, chance};
-    }).filter(choice => choice.chance > 0)
-      .sort((first, second) => second.chance - first.chance || first.price - second.price);
-    for (const choice of choices) {
+      const scores = plan.completionScores.get(size.key) || new Map();
+      const known = windowColor(stones()[choice.index]);
+      const value = known ? (scores.get(known) ?? 0) / (windows.get(known)?.chance || 1) :
+        [...scores.values()].reduce((total, score) => total + score, 0);
+      return {...choice, size, windows, scores, value};
+    });
+    const firstChoices = choices.filter(choice => choice.value > 0)
+      .sort((first, second) => second.value - first.value || first.price - second.price);
+    for (const choice of firstChoices) {
       if (selection !== mirrorTargets) return null;
       const color = await revealWindow(choice);
-      if (choice.acceptable.has(color)) return {...choice, color};
+      if (choice.scores.has(color)) return {...choice, color};
     }
-    return null;
+    if (!plan.additionalScores || selection !== mirrorTargets) return null;
+    let additional;
+    for (const choice of choices) {
+      const color = windowColor(stones()[choice.index]);
+      const score = plan.additionalScores.get(choice.size.key)?.get(color);
+      if (!score) continue;
+      const value = score / choice.windows.get(color).chance;
+      if (!additional || value > additional.value || (value === additional.value && choice.price < additional.price)) {
+        additional = {...choice, color, value};
+      }
+    }
+    return additional ?? null;
   }
 
   function shelfMirrors(save) {
@@ -1046,14 +1147,13 @@ function runGeodeAuto(mode) {
       if (!available.length) {
         throw new Error('未達成の鉱物は、最初の9種類を標本棚にそろえると解放されます。');
       }
-      const selectedS = mirrorPreferS ? available.filter(({grade}) => grade === 'S') : [];
-      const sFirst = selectedS.length > 0;
       const current = currentView();
       const currentTier = current?.category === 'n' ? null : current?.key;
-      const plan = planMirrorRoute(sFirst ? selectedS : available, save, currentTier);
+      const plan = planMirrorRoute(available, save, currentTier);
       if (!plan) throw new Error('指定した鏡面を狙える売り場がありません。所持金と解放状況を確認してください。');
       const {shop, tier, bySize} = plan;
-      display(`${sFirst ? 'Sランク優先｜' : ''}${shop.name}・${bySize[0].size.title || 'いつもの石'}で探しています`);
+      const priority = plan.sFirst ? 'Sランク優先｜' : '';
+      display(`${priority}${shop.name}・${bySize[0].size.title || 'いつもの石'}で探しています`);
       const view = await chooseShop({lot: shop.lot, tier});
       await waitForShop(view);
       const match = await findMirrorStone(plan, selection);
@@ -1162,11 +1262,14 @@ function runGeodeAuto(mode) {
     controls.insertBefore(pending, startButton);
 
     const priorityLabel = document.createElement('label');
-    priorityLabel.style.display = 'block';
-    priorityLabel.style.marginBottom = '8px';
+    Object.assign(priorityLabel.style, {display: 'block', marginBottom: '8px'});
+    priorityLabel.title = 'Sが揃う時間で売り場と窓を選び、ほかの対象も同じ売り場で狙います。';
     const priorityToggle = document.createElement('input');
     priorityToggle.type = 'checkbox';
-    priorityLabel.title = 'Sを狙う売り場と窓を優先し、割った石は選択中の全対象と照合します。';
+    priorityToggle.onchange = () => {
+      mirrorPreferS = priorityToggle.checked;
+      updateMirrorSelection();
+    };
     priorityLabel.append(priorityToggle, ' Sランクを優先');
     controls.insertBefore(priorityLabel, startButton);
 
@@ -1237,10 +1340,6 @@ function runGeodeAuto(mode) {
       updateCompactStatus();
     };
     list.onchange = updateMirrorSelection;
-    priorityToggle.onchange = () => {
-      mirrorPreferS = priorityToggle.checked;
-      updateMirrorSelection();
-    };
     fillButton.onclick = () => {
       try {
         const save = readSave();
