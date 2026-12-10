@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ジオード割り・自動操作</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.65 system-ui, sans-serif; }
+  body { margin: 0; background: #171519; color: #f6f0e4; }
+  main { max-width: 42rem; margin: 5vh auto; padding: 1.5rem; }
+  h1 { margin: 0 0 1rem; line-height: 1.25; }
+  ol { padding-left: 1.5rem; }
+  li { margin: .45rem 0; }
+  a, button { display: inline-block; padding: .55rem .9rem; border-radius: .45rem;
+    border: 1px solid #9c825c; background: #e7c790; color: #21190e; font: inherit;
+    font-weight: 650; text-decoration: none; cursor: pointer; }
+  textarea { display: block; margin: .75rem 0; width: 100%; height: 4rem;
+    box-sizing: border-box; color: inherit; background: #28242a; }
+  details { margin-top: 1.25rem; }
+</style>
+<main>
+  <h1>ジオード割り・自動操作</h1>
+  <ol>
+    <li>使いたいリンクをChromeのブックマークバーへドラッグ。</li>
+    <li>ゲームで石が並ぶ画面を表示し、登録したブックマークを押す。</li>
+  </ol>
+  <a id="launch" draggable="true">💎 特大オート</a>
+  <a id="launch-mirror" draggable="true">💎 鏡面集め</a>
+  <a id="launch-boost" draggable="true">💎 確変ループ</a>
+  <a id="launch-cathedral" draggable="true">💎 大聖堂金策</a>
+  <p><b>鏡面集め</b>　鉱物とランクの組み合わせを選んで開始します。出やすい産地へ移動し、該当する石を鏡面まで磨きます。成功した石は棚に飾って、その組み合わせを外します。すべてそろうと停止します。</p>
+  <p><b>確変ループ</b>　「いつもの石」か「大物」の売り場で、狙う超レアを選んで開始します。発動条件に合う石を割り、発動を確認できたら対応する窓色に絞ります。効果が切れたら発動手順に戻ります。</p>
+  <p><b>大聖堂金策</b>　「晶洞 → 大聖堂」で開始。安い石から窓を開け、「中は石だけ」の札だけ買って割ります。大聖堂アメジストのSは粗磨きと中磨きをして売ります。ひびが入ったときはその時点で売ります。一致する札がなければドームを開いてから大聖堂に戻ります。</p>
+  <p><b>特大オート</b>　「大物 → 特大」で開始します。指定なしでは通常石を売り、超レアが出るまで割り続けます。「Sランクの対象を指定」をオンにすると、選んだ種類のSを棚に飾るか、鏡面まで磨いて成功時に止めるか選べます。磨きでひびが入った石は売って続行します。</p>
+  <p>どのモードでも、0.001%の超レアが出たらその画面で停止します。</p>
+  <p>鏡面集め・確変ループ・対象指定ありの特大オートは、所持金が1億円未満か、次の購入・窓代で1億円を割るときに停止します。</p>
+  <p>止めるにはゲーム右下の「停止」か Esc。再開するときは、石が並んだ画面に戻してからブックマークを押してください。</p>
+  <details>
+    <summary>ドラッグで登録できない場合</summary>
+    <p>下のURLをコピーし、ブックマークの編集画面でURL欄に貼り付けてください。</p>
+    <button id="copy" type="button">特大オートをコピー</button>
+    <button id="copy-mirror" type="button">鏡面集めをコピー</button>
+    <button id="copy-boost" type="button">確変ループをコピー</button>
+    <button id="copy-cathedral" type="button">大聖堂金策をコピー</button>
+    <textarea id="bookmark" aria-label="ブックマーク用のURL" readonly spellcheck="false"></textarea>
+  </details>
+</main>
+<script>
+function runGeodeAuto(mode) {
+  if (!['https://geode-wari.pages.dev', 'https://geode-wari.ekotobagames.com'].includes(location.origin)) {
+    alert('ジオード割りのゲーム画面で、このブックマークを押してください。');
+    return;
+  }
+
+  const panelId = 'geode-extra-large-auto';
+  const byId = id => document.getElementById(id);
+  const currentPanel = byId(panelId);
+  if (currentPanel?.dataset.running === 'true') return;
+  currentPanel?.remove();
+
+  function visible(element) {
+    return Boolean(element?.isConnected && !element.closest('[hidden]') &&
+      element.getClientRects().length && getComputedStyle(element).visibility === 'visible');
+  }
+
+  const usable = element => visible(element) && !element.disabled;
+  const label = id => byId(id)?.textContent.trim() ?? '';
+  const mirrorMode = mode === 'mirror';
+  const boostMode = mode === 'boost';
+  const cathedralMode = mode === 'cathedral';
+  const cashFloor = 100_000_000;
+  const empty = {name: '中身なし', lot: 'chihuahua', color: '中は石だけ'};
+  const orange = '橙色の結晶';
+  const purple = '紫の結晶';
+  const blue = '青い結晶';
+  const white = '白っぽい結晶';
+  const bands = '縞模様で詰まっている';
+  const citrine = {lot: 'artigas', color: orange, name: '黄水晶'};
+  const amethyst = {lot: 'artigas', color: purple, name: 'アメジスト'};
+  const celestite = {lot: 'sakoany', color: blue, name: '天青石'};
+  const orientedCelestite = {...celestite, orientation: true};
+  const mirrorCelestite = {...celestite, mirror: true};
+  const mirrorAgate = {lot: 'wollo', color: bands, mirror: true};
+  // ゲームの確変残数の識別番号。表示順とは別。
+  const recipes = [
+    {key: 'alexandrite', id: 2, name: 'アレキサンドライト', steps: [citrine, empty, empty, {...amethyst, tier: 'G2'}, empty], hunt: {lot: 'wollo', color: orange}},
+    {key: 'taaffeite', id: 4, name: 'ターフェアイト', steps: [mirrorAgate, mirrorAgate, empty, mirrorAgate], hunt: {lot: 'wollo', color: purple}},
+    {key: 'grandidierite', id: 3, name: 'グランディディエライト', steps: Array(3).fill(orientedCelestite), hunt: {lot: 'sakoany', color: white}},
+    {key: 'painite', id: 0, name: 'ペイナイト', steps: [citrine, empty, empty, citrine], hunt: {lot: 'chihuahua', tier: 'G1', color: empty.color}},
+    {key: 'benitoite', id: 1, name: 'ベニトアイト', steps: [mirrorCelestite, celestite, mirrorCelestite], hunt: {lot: 'wollo', color: blue}}
+  ];
+  const grades = ['S', 'A', 'B', 'C'];
+  // いつもの石の1個あたり。産地ごとの空洞率と、空洞の中での出現率を掛け合わせる。
+  const minerals = [
+    {name: '詰まった瑪瑙', lot: 'wollo', color: bands},
+    {name: '水晶', lot: 'chihuahua', initialLot: 'keokuk', color: white},
+    {name: '方解石', lot: 'keokuk', color: orange},
+    {name: '瑪瑙', lot: 'chihuahua', color: white},
+    amethyst,
+    celestite,
+    citrine,
+    {name: '水入り瑪瑙', lot: 'artigas', color: white},
+    {name: 'オパール', lot: 'wollo', color: white},
+    {name: '重晶石', lot: 'keokuk', color: white, expanded: true},
+    {name: '煙水晶', lot: 'artigas', color: '黒っぽい結晶', expanded: true},
+    {name: '黄鉄鉱', lot: 'keokuk', color: '金色に光る粒', expanded: true},
+    {name: '蛍石', lot: 'chihuahua', color: purple, expanded: true},
+    {name: '針鉄鉱入り水晶', lot: 'artigas', color: white, expanded: true},
+    {name: 'ファイアーアゲート', lot: 'chihuahua', color: orange, expanded: true}
+  ];
+  const priceFrom = text => {
+    const match = text.match(/\d[\d,]*/);
+    return match ? Number(match[0].replaceAll(',', '')) : NaN;
+  };
+  const currentView = () => {
+    const category = document.querySelector('#modes button.on')?.dataset.m;
+    const active = document.querySelector('#lots button.on');
+    if (category === 'n' && active?.dataset.l) return {category, key: active.dataset.l, count: 3};
+    if (category === 'big' && ['G1', 'G2'].includes(active?.dataset.t)) {
+      return {category, key: active.dataset.t, count: 2};
+    }
+    if (category === 'dome' && ['D', 'K'].includes(active?.dataset.t)) {
+      return {category, key: active.dataset.t, count: 2};
+    }
+    return null;
+  };
+  const stones = () => Array.from(document.querySelectorAll('#tags .tag')).filter(visible);
+  const cardPrice = tag => priceFrom(tag?.querySelector('b')?.textContent ?? '');
+  const windowColor = tag => tag?.querySelector('i.w')?.textContent.trim() ?? '';
+  const canvas = document.querySelector('body > canvas');
+
+  const panel = document.createElement('aside');
+  panel.id = panelId;
+  panel.dataset.running = 'true';
+  Object.assign(panel.style, {
+    position: 'fixed', right: '12px', bottom: '12px', zIndex: '2147483647',
+    width: 'min(290px, calc(100vw - 24px))', boxSizing: 'border-box', padding: '10px 12px',
+    background: '#252126', color: '#fff7e6', border: '1px solid #b89c6c', borderRadius: '8px',
+    font: '14px/1.45 system-ui, sans-serif', textAlign: 'left'
+  });
+  const heading = document.createElement('strong');
+  heading.textContent = {mirror: '鏡面集め', boost: '確変ループ', cathedral: '大聖堂金策', xl: '特大オート'}[mode];
+  const status = document.createElement('div');
+  status.setAttribute('role', 'status');
+  status.style.margin = '6px 0';
+  const stopButton = document.createElement('button');
+  stopButton.type = 'button';
+  stopButton.textContent = cathedralMode ? '停止' : '閉じる';
+  Object.assign(stopButton.style, {padding: '4px 10px', color: '#21190e', background: '#e7c790'});
+  panel.append(heading, status, stopButton);
+  document.body.append(panel);
+
+  let running = true;
+  let cracked = 0;
+  let boostRecipe = null;
+  let mirrorTargets = [];
+  let selectedSKinds = null;
+  let polishSelectedS = false;
+  let cashCeiling = Infinity;
+  const stopSignal = Symbol('stopped');
+  const display = message => {
+    status.textContent = `${cracked.toLocaleString('ja-JP')}個｜${message}`;
+  };
+
+  function stop(message) {
+    running = false;
+    panel.dataset.running = 'false';
+    document.removeEventListener('keydown', manualStop, true);
+    document.removeEventListener('pointerdown', manualStop, true);
+    stopButton.textContent = '閉じる';
+    stopButton.onclick = () => panel.remove();
+    display(message);
+  }
+
+  function manualStop(event) {
+    if (!event.isTrusted || panel.contains(event.target)) return;
+    if (event.type === 'pointerdown' || ['Escape', 'Space', 'Enter'].includes(event.code)) {
+      stop('手動操作で停止');
+    }
+  }
+
+  function checkRare() {
+    const rareReveal = visible(byId('ult'));
+    const rareResult = visible(byId('card')) && /^0\.001%の超レア/.test(label('rAdv'));
+    if (!rareReveal && !rareResult) return;
+    const name = rareReveal ? label('ulN') : label('rName');
+    cracked++;
+    stop(name ? `超レア発見 ${name}` : '超レア発見');
+    throw stopSignal;
+  }
+
+  function checkBalance(cost = 0) {
+    if (cathedralMode || (mode === 'xl' && !selectedSKinds?.size)) return;
+    const balance = Math.min(priceFrom(label('money')), cashCeiling);
+    if (!Number.isFinite(balance) || !Number.isFinite(cost)) {
+      throw new Error('所持金または支払い額を読み取れません。');
+    }
+    if (balance < cashFloor) throw new Error('所持金が1億円を下回ったため停止しました。');
+    if (balance - cost < cashFloor) throw new Error('次の支払いで1億円を下回るため停止しました。');
+    // ゲームの所持金表示が動いている間も、支払い済みの金額を重ねて使わない。
+    if (cost > 0) cashCeiling = balance - cost;
+  }
+
+  async function pause(milliseconds) {
+    await new Promise(resolve => setTimeout(resolve, milliseconds));
+    while (running && document.hidden) {
+      display('タブが表示されるまで一時停止');
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    if (!running) throw stopSignal;
+    checkRare();
+  }
+
+  async function waitFor(test, message, attempts = 60) {
+    for (let index = 0; index < attempts; index++) {
+      checkRare();
+      if (test()) return;
+      await pause(200);
+    }
+    throw new Error(message);
+  }
+
+  function continueMilestone() {
+    for (const id of ['okGo', 'dGo', 'kGo']) {
+      const button = byId(id);
+      if (usable(button) && label(id) === 'つづける') button.click();
+    }
+  }
+
+  async function selectStone(index, expectedPrice) {
+    const selected = () => stones()[index]?.classList.contains('sel') &&
+      visible(byId('buy')) && priceFrom(label('buy')) === expectedPrice && /で買う/.test(label('buy'));
+    for (const offset of [0.20, 0.28, 0.13, 0.34, 0.08]) {
+      if (selected()) return;
+      const tag = stones()[index];
+      if (!currentView() || !tag || cardPrice(tag) !== expectedPrice) break;
+      const box = tag.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = Math.max(innerHeight * 0.10, box.top - innerHeight * offset);
+      canvas.dispatchEvent(new PointerEvent('pointerdown', {
+        clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, bubbles: true
+      }));
+      await pause(200);
+    }
+    if (!selected()) throw new Error('石を選べません。石が並んだ画面で再開してください。');
+  }
+
+  async function crackStone() {
+    for (let index = 0; index < 110; index++) {
+      checkRare();
+      if (usable(byId('sell')) || usable(byId('next'))) return;
+      window.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', code: 'Space', bubbles: true}));
+      await pause(280);
+    }
+    throw new Error('割った結果を確認できません。ゲーム画面を確認してください。');
+  }
+
+  async function polishStone(steps) {
+    const stages = ['粗磨き', '中磨き', '仕上げ', '鏡面'];
+    for (let stage = 0; stage < steps; stage++) {
+      if (visible(byId('rCr'))) return false;
+      const button = byId('pol');
+      if (!usable(button) || !label('pol').startsWith(stages[stage])) {
+        throw new Error(`${stages[stage]}のボタンを確認できません。結果画面を確認してください。`);
+      }
+      display(`${stages[stage]}をしています`);
+      button.click();
+      const rub = byId('rub');
+      await waitFor(() => visible(rub), '磨きの画面を開けませんでした。', 15);
+
+      const box = canvas.getBoundingClientRect();
+      const center = box.left + box.width / 2;
+      const y = box.top + box.height * 0.42;
+      const radius = Math.min(96, box.width * 0.2);
+      if (radius < 8) throw new Error('磨くにはゲーム画面を広げてください。');
+      const gesture = (type, x, buttons) => canvas.dispatchEvent(new PointerEvent(type, {
+        clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0, buttons, bubbles: true
+      }));
+      gesture('pointerdown', center - radius, 1);
+      try {
+        const moves = Math.ceil(1100 / (2 * radius)) + 3;
+        for (let index = 0; index < moves && visible(rub); index++) {
+          gesture('pointermove', center + (index % 2 === 0 ? radius : -radius), 1);
+          await pause(65);
+        }
+      } finally {
+        gesture('pointerup', center, 0);
+      }
+
+      const finalStage = stage === stages.length - 1;
+      await waitFor(() => usable(byId('sell')) && (visible(byId('rCr')) || (finalStage
+        ? visible(byId('rMir'))
+        : label('pol').startsWith(stages[stage + 1]))),
+      '磨いた結果を確認できません。ゲーム画面を確認してください。', 45);
+      if (visible(byId('rCr'))) return false;
+    }
+    return true;
+  }
+
+  async function putAwayStone() {
+    const name = label('rName');
+    const isS = label('rGr') === 'S';
+    if (cathedralMode && name === '大聖堂アメジスト' && isS) await polishStone(2);
+    const save = isS && selectedSKinds?.has(name);
+    if (save && polishSelectedS) {
+      if (await polishStone(4)) {
+        stop(`${name}（S）が鏡面仕上げになりました。`);
+        throw stopSignal;
+      }
+    } else if (save) {
+      await keepStone(`${name}（S）`);
+      return;
+    }
+    await settleStone();
+  }
+
+  async function keepStone(description) {
+    const keep = byId('keep');
+    if (!usable(keep)) throw new Error(`${description}を飾れません。棚の空きを確認してください。`);
+    keep.click();
+    await waitFor(() => !visible(keep), `${description}を棚に飾れませんでした。`, 25);
+    cashCeiling = Infinity;
+  }
+
+  async function settleStone() {
+    const finish = [byId('sell'), byId('next')].find(usable);
+    if (!finish) throw new Error('売却または次の石へ進むボタンが見つかりません。');
+    finish.click();
+    await waitFor(() => !visible(finish), '売却後の画面に移れませんでした。', 25);
+    cashCeiling = Infinity;
+  }
+
+  async function findWindowStone(targetColor) {
+    const choices = shopChoices().filter(choice => choice.price > 0)
+      .sort((first, second) => first.price - second.price);
+    for (const choice of choices) {
+      if (!windowColor(stones()[choice.index])) {
+        await selectStone(choice.index, choice.price);
+        const button = byId('win');
+        if (!usable(button) || !/^窓を磨いて/.test(label('win'))) {
+          throw new Error('窓を磨けません。所持金とゲーム画面を確認してください。');
+        }
+        checkBalance(priceFrom(label('win')));
+        button.click();
+        await waitFor(() => Boolean(windowColor(stones()[choice.index])), '開けた窓の色を読み取れません。', 15);
+      }
+      if (windowColor(stones()[choice.index]) === targetColor) return choice;
+    }
+    return null;
+  }
+
+  async function replaceStones(view) {
+    const dataKey = view.category === 'n' ? 'l' : 't';
+    const controls = () => Array.from(document.querySelectorAll('#lots button')).filter(usable);
+    const alternative = controls().find(button => button.dataset[dataKey] &&
+      button.dataset[dataKey] !== view.key && !button.classList.contains('lk'));
+    if (!alternative) throw new Error('入れ替えに使える別の産地・大物がありません。');
+
+    const switchTo = async (button, key) => {
+      button.click();
+      await waitFor(() => currentView()?.category === view.category && currentView()?.key === key &&
+        stones().length === view.count && stones().every(tag => !windowColor(tag)),
+      '売り場を切り替えて石を入れ替えられませんでした。', 25);
+    };
+    await switchTo(alternative, alternative.dataset[dataKey]);
+    const original = controls().find(button => button.dataset[dataKey] === view.key);
+    if (!original) throw new Error('元の売り場のボタンが見つかりません。');
+    await switchTo(original, view.key);
+    await pause(650);
+  }
+
+  function readSave() {
+    let save;
+    try {
+      save = JSON.parse(localStorage.getItem('geode_wari_v1'));
+    } catch {
+      // Access can fail if the browser blocks local storage.
+    }
+    if (!save?.seen || typeof save.lot !== 'string') {
+      throw new Error('ゲームのセーブ情報が読めず、確変を確認できません。');
+    }
+    return save;
+  }
+
+  async function chooseShop({lot, tier}) {
+    const matches = () => tier
+      ? currentView()?.category === 'big' && currentView()?.key === tier
+      : currentView()?.category === 'n' && currentView()?.key === lot;
+
+    const change = async (selector, ready) => {
+      const button = document.querySelector(selector);
+      if (!usable(button) || button.classList.contains('lk')) {
+        throw new Error('必要な売り場を開けません。ゲームで解放済みか確認してください。');
+      }
+      button.click();
+      await waitFor(ready, '売り場の切り替えを確認できません。', 25);
+      await pause(650);
+    };
+
+    if (matches() && readSave().lot === lot) return currentView();
+    if (currentView()?.category !== 'n') {
+      await change('#modes button[data-m="n"]', () => currentView()?.category === 'n');
+    }
+    if (currentView()?.key !== lot) {
+      await change(`#lots button[data-l="${lot}"]`, () => currentView()?.key === lot);
+    }
+    if (tier) {
+      await change('#modes button[data-m="big"]', () => currentView()?.category === 'big');
+      if (!matches()) await change(`#lots button[data-t="${tier}"]`, matches);
+    }
+    return currentView();
+  }
+
+  async function waitForShop(view) {
+    await waitFor(() => {
+      if (stones().length !== view.count) continueMilestone();
+      return currentView()?.category === view.category && currentView()?.key === view.key && stones().length === view.count;
+    }, '元の売り場に戻れません。ゲーム画面を確認してください。');
+  }
+
+  function shopChoices() {
+    const choices = stones().map((tag, index) => ({index, price: cardPrice(tag)}));
+    if (choices.some(choice => !Number.isFinite(choice.price))) throw new Error('石の値札を読み取れません。');
+    return choices;
+  }
+
+  async function buyAndCrack({index, price}, color, rotate = false) {
+    await selectStone(index, price);
+    if (!usable(byId('buy'))) throw new Error('次の石を買う資金が足りません。');
+    if (color && windowColor(stones()[index]) !== color) {
+      throw new Error('購入前に窓の色を再確認できません。');
+    }
+    checkBalance(price);
+    byId('buy').click();
+    await waitFor(() => stones().length === 0, '購入後にチェーン台へ移れません。', 30);
+    await pause(rotate ? 950 : 350);
+    if (rotate) rotateStone();
+    display('割っています');
+    await crackStone();
+    cracked++;
+  }
+
+  function rotateStone() {
+    const box = canvas.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const drag = (type, dx, dy, buttons) => canvas.dispatchEvent(new PointerEvent(type, {
+      clientX: x + dx, clientY: y + dy, pointerId: 1, pointerType: 'mouse', buttons, bubbles: true
+    }));
+    // 二軸で石を回し、売却後はゲームが記録した実際の向きを使う。
+    const dx = (Math.random() - 0.5) * 570;
+    const dy = (Math.random() - 0.5) * 570;
+    drag('pointerdown', 0, 0, 1);
+    drag('pointermove', 0, dy + (dy >= 0 ? 9 : -9), 1);
+    drag('pointermove', dx, dy + (dy >= 0 ? 9 : -9), 1);
+    drag('pointerup', dx, dy, 0);
+  }
+
+  function recipeProgress(steps, history) {
+    for (let length = Math.min(history.length, steps.length - 1); length > 0; length--) {
+      const tail = history.slice(-length);
+      const directions = new Set();
+      const matches = tail.every((stone, index) => {
+        const step = steps[index];
+        if ((step.name && stone.name !== step.name) || (step.mirror && !stone.mirror)) return false;
+        if (step.orientation) {
+          if (stone.lot !== step.lot || ![1, 2, 3].includes(stone.orientation) || directions.has(stone.orientation)) {
+            return false;
+          }
+          directions.add(stone.orientation);
+        }
+        return true;
+      });
+      if (matches) return length;
+    }
+    return 0;
+  }
+
+  async function runBoost(initialView) {
+    const {key, id, name, steps, hunt} = boostRecipe;
+    let save = readSave();
+    if (save.seen[key]) throw new Error(`${name}は発見済みのため、ゲーム内で確変の対象になりません。`);
+    await waitForShop(initialView);
+
+    let history = [];
+    let progress = 0;
+    while (running) {
+      checkBalance();
+      const remaining = save.lt?.b?.find(entry => entry[0] === id)?.[1] ?? 0;
+      if (remaining > 0) {
+        history = [];
+        progress = 0;
+      }
+      const target = remaining > 0 ? hunt : steps[progress];
+      const phase = remaining > 0 ? `確変 残り${remaining}個` : `発動手順 ${progress + 1}/${steps.length}`;
+      display(`${name}｜${phase}｜${target.mirror ? '鏡面用の石' : target.name || target.color}を探しています`);
+      const view = await chooseShop(target);
+      await waitForShop(view);
+      const match = await findWindowStone(target.color);
+      if (!match) {
+        await replaceStones(view);
+        continue;
+      }
+
+      const last = save.lt?.h?.at(-1)?.t;
+      await buyAndCrack(match, target.color, target.orientation);
+      const isEmpty = usable(byId('next'));
+      const result = {name: isEmpty ? '中身なし' : label('rName'), mirror: false, lot: target.lot, orientation: 0};
+      if (target.mirror && (!target.name || target.name === result.name) &&
+          !isEmpty && usable(byId('pol')) && !visible(byId('rCr'))) {
+        result.mirror = await polishStone(4);
+      }
+      await settleStone();
+      await waitForShop(view);
+      await waitFor(() => {
+        save = readSave();
+        return Boolean(save.lt?.h?.length && save.lt.h.at(-1).t !== last);
+      }, '割った石の履歴が更新されず、確変を確認できません。', 25);
+      if (remaining > 0) continue;
+
+      result.orientation = save.lt.h.at(-1).o;
+      history.push(result);
+      if (history.length > steps.length) history.shift();
+      progress = recipeProgress(steps, history);
+    }
+  }
+
+  async function runMirror() {
+    const total = mirrorTargets.length;
+    while (running && mirrorTargets.length) {
+      checkBalance();
+      const save = readSave();
+      const target = mirrorTargets.find(({mineral}) => save.done || !mineral.expanded);
+      if (!target) throw new Error('未達成の鉱物は、最初の9種類を標本棚にそろえると解放されます。');
+      const {mineral} = target;
+      const lot = save.done ? mineral.lot : mineral.initialLot || mineral.lot;
+      display(`達成 ${total - mirrorTargets.length}/${total}｜${mineral.name}を探しています`);
+      const view = await chooseShop({lot});
+      await waitForShop(view);
+      const match = await findWindowStone(mineral.color);
+      if (!match) {
+        await replaceStones(view);
+        continue;
+      }
+      await buyAndCrack(match, mineral.color);
+
+      const name = label('rName');
+      const grade = label('rGr');
+      const selected = usable(byId('next')) ? -1 :
+        mirrorTargets.findIndex(item => item.mineral.name === name && item.grade === grade);
+      if (selected >= 0 && usable(byId('pol')) && await polishStone(4)) {
+        const no = readSave().pend?.no;
+        if (!Number.isInteger(no)) throw new Error('鏡面になった石を確認できません。');
+        await keepStone(`${name}（${grade}・鏡面）`);
+        if (!readSave().col?.some(stone => stone.no === no && stone.pol === 4 && !stone.cr)) {
+          throw new Error(`${name}（${grade}・鏡面）が標本棚に入ったことを確認できません。`);
+        }
+        mirrorTargets.splice(selected, 1);
+        display(`達成 ${total - mirrorTargets.length}/${total}｜${name}（${grade}）の鏡面を飾りました`);
+        await pause(950);
+      } else {
+        await settleStone();
+      }
+      if (mirrorTargets.length) await waitForShop(view);
+    }
+    if (running) stop(`完了｜指定した鏡面 ${total}個を棚に飾りました`);
+  }
+
+  async function run() {
+    checkRare();
+    checkBalance();
+    const view = currentView();
+    const automaticShop = mirrorMode || boostMode;
+    const requiredView = automaticShop ? view && view.category !== 'dome' :
+      cathedralMode ? view?.key === 'K' : view?.key === 'G2';
+    if (!canvas || !requiredView || stones().length !== view.count) {
+      const shop = automaticShop ? '「いつもの石」か「大物」' : cathedralMode ? '「晶洞 → 大聖堂」' : '「大物 → 特大」';
+      throw new Error(`${shop}で石が並んだ画面から開始してください。`);
+    }
+    if (boostMode) return runBoost(view);
+    if (mirrorMode) return runMirror();
+    const targetColor = cathedralMode ? empty.color : '';
+    while (running) {
+      checkBalance();
+      display(targetColor ? `${targetColor}を探しています` : '次の特大を選んでいます');
+      await waitForShop(view);
+      const match = cathedralMode ? await findWindowStone(targetColor) :
+        shopChoices().sort((first, second) => first.price - second.price)[0];
+      if (!match) {
+        display('指定色がないため石を入れ替えます');
+        await replaceStones(view);
+        continue;
+      }
+      await buyAndCrack(match, targetColor);
+      display(`${label('rName')} ${label('rGr')}`.trim());
+      await putAwayStone();
+      await pause(700);
+    }
+  }
+
+  function start() {
+    stopButton.textContent = '停止';
+    stopButton.onclick = () => stop('停止しました');
+    document.addEventListener('keydown', manualStop, true);
+    document.addEventListener('pointerdown', manualStop, true);
+    run().catch(error => { if (error !== stopSignal) stop(error.message); });
+  }
+
+  if (cathedralMode) {
+    start();
+    return;
+  }
+
+  stopButton.onclick = () => panel.remove();
+  const startButton = document.createElement('button');
+  startButton.type = 'button';
+  startButton.style.marginRight = '8px';
+  panel.insertBefore(startButton, stopButton);
+
+  if (mode === 'xl') {
+    const options = document.createElement('div');
+    options.style.marginBottom = '10px';
+    const configure = document.createElement('label');
+    const enabled = document.createElement('input');
+    enabled.type = 'checkbox';
+    configure.append(enabled, ' Sランクの対象を指定');
+    const list = document.createElement('fieldset');
+    list.hidden = true;
+    Object.assign(list.style, {margin: '6px 0', padding: '6px', maxHeight: 'min(46vh, 210px)', overflowY: 'auto'});
+    const legend = document.createElement('legend');
+    legend.textContent = '対象の種類と処理';
+    const treatment = document.createElement('select');
+    treatment.setAttribute('aria-label', '指定したSランクの扱い');
+    Object.assign(treatment.style, {display: 'block', width: '100%', marginBottom: '8px'});
+    treatment.add(new Option('そのまま棚に飾る', 'keep'));
+    treatment.add(new Option('鏡面まで磨く', 'mirror'));
+    const grid = document.createElement('div');
+    Object.assign(grid.style, {display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '4px'});
+    const inputs = minerals.map(({name}) => {
+      const row = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = name;
+      row.append(input, ` ${name}`);
+      grid.append(row);
+      return input;
+    });
+    list.append(legend, treatment, grid);
+    options.append(configure, list);
+    panel.insertBefore(options, startButton);
+    enabled.onchange = () => { list.hidden = !enabled.checked; };
+    startButton.textContent = '開始';
+    display('開始待ち');
+    startButton.onclick = () => {
+      selectedSKinds = enabled.checked ? new Set(inputs.filter(input => input.checked).map(input => input.value)) : null;
+      polishSelectedS = enabled.checked && treatment.value === 'mirror';
+      options.remove();
+      startButton.remove();
+      start();
+    };
+    return;
+  }
+
+  if (mirrorMode) {
+    const list = document.createElement('div');
+    Object.assign(list.style, {maxHeight: 'min(50vh, 270px)', overflow: 'auto', marginBottom: '8px'});
+    const table = document.createElement('table');
+    table.setAttribute('aria-label', '鏡面にする鉱物とランク');
+    table.style.width = '100%';
+    const header = table.createTHead().insertRow();
+    for (const title of ['鉱物', ...grades]) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = title;
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    const choices = minerals.flatMap(mineral => {
+      const row = body.insertRow();
+      const name = document.createElement('th');
+      name.scope = 'row';
+      name.textContent = mineral.name;
+      row.append(name);
+      return grades.map(grade => {
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.setAttribute('aria-label', `${mineral.name} ${grade}`);
+        row.insertCell().append(check);
+        return {mineral, grade, check};
+      });
+    });
+    list.append(table);
+    panel.insertBefore(list, startButton);
+    startButton.textContent = '鏡面集めを開始';
+    startButton.disabled = true;
+    display('鉱物とランクを選んで開始');
+    list.onchange = () => {
+      startButton.disabled = !choices.some(({check}) => check.checked);
+    };
+    startButton.onclick = () => {
+      mirrorTargets = choices.filter(({check}) => check.checked).map(({mineral, grade}) => ({mineral, grade}));
+      if (!mirrorTargets.length) return;
+      list.remove();
+      startButton.remove();
+      start();
+    };
+    return;
+  }
+
+  const picker = document.createElement('select');
+  picker.setAttribute('aria-label', '狙う超レア');
+  Object.assign(picker.style, {display: 'block', width: '100%', marginBottom: '10px'});
+  picker.add(new Option('狙う超レアを選択', ''));
+  for (const {key, name} of recipes) picker.add(new Option(name, key));
+  startButton.textContent = '確変ループを開始';
+  startButton.disabled = true;
+  panel.insertBefore(picker, startButton);
+  display('狙う超レアを選んで開始');
+  picker.onchange = () => { startButton.disabled = !picker.value; };
+  startButton.onclick = () => {
+    if (!picker.value) return;
+    boostRecipe = recipes.find(recipe => recipe.key === picker.value);
+    picker.remove();
+    startButton.remove();
+    start();
+  };
+}
+
+const bookmarkField = document.querySelector('#bookmark');
+for (const [mode, linkId, buttonId] of [
+  ['xl', '#launch', '#copy'],
+  ['mirror', '#launch-mirror', '#copy-mirror'],
+  ['boost', '#launch-boost', '#copy-boost'],
+  ['cathedral', '#launch-cathedral', '#copy-cathedral']
+]) {
+  const bookmark = 'javascript:' + encodeURIComponent(`void (${runGeodeAuto.toString()})(${JSON.stringify(mode)});`);
+  document.querySelector(linkId).href = bookmark;
+  if (!bookmarkField.value) bookmarkField.value = bookmark;
+  document.querySelector(buttonId).onclick = async event => {
+    const button = event.currentTarget;
+    bookmarkField.value = bookmark;
+    bookmarkField.select();
+    try {
+      await navigator.clipboard.writeText(bookmark);
+      button.textContent = 'コピーしました';
+    } catch {
+      button.textContent = '選択済み · ⌘Cでコピー';
+    }
+  };
+}
+</script>
+</html>
