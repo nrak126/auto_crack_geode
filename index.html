@@ -109,6 +109,7 @@
     <h2 id="common-guide-title">共通の操作と停止条件</h2>
     <ul>
       <li>金策はブックマークを押すとすぐに始まります。厳選はゲーム右下のパネルで対象を選び、開始ボタンを押します。必要な売り場には自動で移動します。</li>
+      <li>起動時や実行中に「入れ子の原石」の案内が出たら「あとで」で閉じます。起動時や売り場への復帰時に「今日の石」の画面が開いていたら、石が並ぶ売り場に戻ります。</li>
       <li>どのモードでも超レアが出たら、石をその画面に残して自動操作が停止します。</li>
       <li>すべてのモードは、所持金が1億円から10億円までの1億円刻みの節目に達すると停止します。到達演出が出たら「つづける」で売り場に戻ります。再開すると、現在の所持金より上の最初の節目を狙います。</li>
       <li>すべての厳選モード（鏡面厳選・晶洞の鏡面厳選・超レア厳選）は、所持金が1億円未満の場合や、次の購入・窓磨きの支払いで1億円未満になる場合に停止します。</li>
@@ -378,6 +379,17 @@ function runGeodeAuto(mode) {
     throw stopSignal;
   }
 
+  function dismissNestedNotice() {
+    const notice = byId('nst');
+    if (!visible(notice)) return;
+    checkCashMilestone();
+    const dismiss = byId('nstX');
+    if (!usable(dismiss) || !notice.contains(dismiss) || label('nstX') !== 'あとで' || visible(byId('nstStop'))) {
+      throw new Error('入れ子の原石の画面を閉じて、売り場から再開してください。');
+    }
+    dismiss.click();
+  }
+
   async function pause(milliseconds) {
     await new Promise(resolve => setTimeout(resolve, milliseconds));
     while (running && document.hidden) {
@@ -386,11 +398,13 @@ function runGeodeAuto(mode) {
     }
     if (!running) throw stopSignal;
     checkRare();
+    dismissNestedNotice();
   }
 
   async function waitFor(test, message, attempts = 60) {
     for (let index = 0; index < attempts; index++) {
       checkRare();
+      dismissNestedNotice();
       if (test()) return;
       await pause(200);
     }
@@ -612,11 +626,18 @@ function runGeodeAuto(mode) {
   }
 
   async function waitForShop(view) {
-    await waitFor(() => {
+    const ready = () => {
       checkCashMilestone();
       if (stones().length !== view.count) continueMilestone();
       return currentView()?.category === view.category && currentView()?.key === view.key && stones().length === view.count;
-    }, '元の売り場に戻れません。ゲーム画面を確認してください。');
+    };
+    const error = '元の売り場に戻れません。ゲーム画面を確認してください。';
+    await waitFor(() => visible(byId('dayP')) || ready(), error);
+    if (visible(byId('dayP'))) {
+      checkCashMilestone();
+      await chooseShop(view.category === 'n' ? {lot: view.key} : {tier: view.key});
+      await waitFor(ready, error);
+    }
   }
 
   function shopChoices() {
@@ -1074,6 +1095,8 @@ function runGeodeAuto(mode) {
   async function run() {
     checkRare();
     checkBalance();
+    dismissNestedNotice();
+    if (canvas && visible(byId('dayP'))) await chooseShop({lot: readSave().lot});
     const initialView = currentView();
     if (!canvas || !initialView || stones().length !== initialView.count) {
       throw new Error('売り場で石が並んだ画面から開始してください。');
