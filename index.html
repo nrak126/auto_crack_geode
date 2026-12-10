@@ -28,6 +28,7 @@
 </style>
 <main>
   <h1>ジオード割り・自動操作</h1>
+  <p><strong>金策</strong>は石を割って売り、所持金を増やすためのモードです。<strong>厳選</strong>は狙った種類やランク、仕上がりの石を探すためのモードです。</p>
   <div class="mode-group">
     <strong id="money-modes">金策</strong>
     <nav class="modes" aria-labelledby="money-modes">
@@ -51,22 +52,24 @@
     </div>
     <div id="usage-pc" role="tabpanel" aria-labelledby="usage-pc-tab" tabindex="0">
       <ol>
-        <li>Chromeのブックマークバーを表示し、上のボタンをバーへドラッグします。バーの表示はMacで <kbd>⌘⇧B</kbd>、Windowsで <kbd>Ctrl+Shift+B</kbd> です。</li>
-        <li>ゲームで石が並ぶ画面を開き、登録したブックマークを押します。</li>
+        <li>Chromeのブックマークバーを表示し、使いたいモードのボタンをバーへドラッグします。バーの表示はMacで <kbd>⌘⇧B</kbd>、Windowsで <kbd>Ctrl+Shift+B</kbd> です。</li>
+        <li>ゲームで石が並ぶ売り場を開き、登録したブックマークを押します。</li>
       </ol>
       <p>ドラッグできない場合は、下の「URLをコピーして登録」を開いてください。</p>
     </div>
     <div id="usage-phone" role="tabpanel" aria-labelledby="usage-phone-tab" tabindex="0" hidden>
       <ol>
-        <li>下の「URLをコピーして登録」で、使うモードのURLをコピーします。</li>
-        <li>このページをブックマークします。iPhoneのSafariでは共有メニューから「ブックマークを追加」、AndroidのChromeではメニューの☆を押します。</li>
-        <li>保存したブックマークを編集し、名前をモード名に変更します。URL欄にコピーした <code>javascript:</code> から始まる文字列を貼り付けて保存します。</li>
-        <li>ゲームで石が並ぶ画面を開きます。iPhoneのSafariではブックマーク一覧から実行します。AndroidのChromeではアドレスバーに登録名を入力し、候補に出たブックマークをタップします。</li>
+        <li>下の「URLをコピーして登録」の手順でブックマークを作ります。</li>
+        <li>ゲームで石が並ぶ売り場を開きます。iPhoneのSafariではブックマーク一覧から実行します。AndroidのChromeではアドレスバーに登録名を入力し、候補に出たブックマークをタップします。</li>
       </ol>
     </div>
     <details id="usage-copy">
       <summary>URLをコピーして登録</summary>
-      <p>使うモードをコピーします。このページをブックマークに追加し、その編集画面のURL欄に貼り付けます。</p>
+      <ol>
+        <li>下のボタンで使いたいモードのURLをコピーします。自動でコピーできない場合は、ボタンの下に表示された文字列を手動でコピーします。</li>
+        <li>このページをブックマークに追加します。iPhoneのSafariでは共有メニューの「ブックマークを追加」、AndroidのChromeではメニューの☆を使います。</li>
+        <li>追加したブックマークを編集し、名前をモード名などに変えます。URL欄をコピーした <code>javascript:</code> から始まる文字列に置き換えて保存します。</li>
+      </ol>
       <div class="mode-group">
         <strong id="money-copies">金策</strong>
         <div class="modes" role="group" aria-labelledby="money-copies">
@@ -88,22 +91,31 @@
   <section aria-labelledby="mode-guide-title">
     <h2 id="mode-guide-title">モード別の説明</h2>
     <h3>特大金策</h3>
-    <p>ゲームの「大物 → 特大」でブックマークを押すとすぐに開始します。磨きの失敗も含め、売値の期待値が最も高い回数まで磨いて売ります。</p>
+    <p>売り場で一番安い特大を割って売ります。石の種類と売値に応じて、磨かずに売る場合も含めて0〜4回を比較します。ひびが入る確率とそのときの売値も考慮し、平均の売値が最も高くなる回数を選びます。途中でひびが入れば、その時点で売ります。</p>
     <h3>大聖堂金策</h3>
-    <p>「晶洞 → 大聖堂」で開始。安い石から窓を開け、「中は石だけ」の札だけ買って割ります。大聖堂アメジストのSは粗磨きと中磨きをして売ります。ひびが入ったときはその時点で売ります。一致する札がなければドームを開いてから大聖堂に戻ります。</p>
+    <p>安い石から窓を磨き、「中は石だけ」と表示された石を買って割ります。この表示は購入前の見え方で、割ると鉱物が出る場合があります。Sランクの大聖堂アメジストは粗磨きと中磨きのあとに売り、その他の通常石はそのまま売ります。途中でひびが入れば、その時点で売ります。該当する石がなければ、アメジストドームを経由して大聖堂の品ぞろえを入れ替えます。</p>
     <h3>鏡面厳選</h3>
-    <p>鉱物とランクを選ぶか、「棚から未所持を選ぶ」を押して開始します。未達成のうち狙いやすい組み合わせから、産地・サイズ・窓色を選びます。「Sランクを優先」中も、割った石が選択中の対象なら磨きます。実行中も対象を変更できます。</p>
+    <p><strong>鏡面</strong>は、石にひびを入れず、粗磨きから4段階目まで磨ききった仕上がりです。鏡面厳選では、欲しい鉱物とランク（S・A・B・C）の組み合わせを複数指定し、その仕上がりの石を標本棚に集めます。</p>
+    <p>対象のうち見つけやすい組み合わせを優先し、産地・サイズ・窓の色を選びます。「Sランクを優先」は探す順番を変える設定です。割った石が選択済みの組み合わせなら、S以外も鏡面を目指して磨きます。</p>
+    <p>「棚から未所持を選ぶ」は、解放済みで指定できる組み合わせのうち、そのランクの鏡面が標本棚にないものを選びます。対象は実行中に変更できます。鏡面を棚に飾った組み合わせは対象から外れ、残りがそろうと停止します。対象外の通常石や、磨きの途中でひびが入った石は売ります。</p>
     <h3>晶洞の鏡面厳選</h3>
-    <p>アメジストドームと大聖堂の鉱物を、種類とランクごとに選んで狙います。</p>
+    <p>アメジストドームと大聖堂で出る鉱物の鏡面を集めます。売り場・鉱物・ランクの組み合わせを区別するので、同じ鉱物・ランクでも、ドームと大聖堂の標本をそれぞれ狙えます。複数指定、棚からの未所持選択、Sランク優先も使えます。</p>
     <h3>超レア厳選</h3>
-    <p>狙う種類と売り場を選びます。種類を指定すると、その種類に対応する窓を割ります。未発見の種類は確変を繰り返し、発見済みなら通常抽選で探します。「種類を指定しない」では、窓を磨かずに割り進めます。</p>
+    <p><strong>超レア</strong>は、ゲームで「0.001%の超レア」と表示される5種類の鉱物です。アレキサンドライト、ターフェアイト、グランディディエライト、ペイナイト、ベニトアイトが対象です。</p>
+    <p>種類を指定すると、おすすめの売り場か大聖堂で、その鉱物に対応する窓の色や表示の石に絞って割ります。未発見の種類では、対象が出やすくなる<strong>確変</strong>の発動手順も自動で行い、確変が切れたら発動手順に戻ります。発見履歴にある種類は通常抽選で探します。</p>
+    <p>「種類を指定しない（どれでも）」では、選んだ売り場で窓を磨かずに割り進め、どの超レアでも見つけた時点で止まります。</p>
   </section>
   <section aria-labelledby="common-guide-title">
     <h2 id="common-guide-title">共通の操作と停止条件</h2>
-    <p>どのモードでも、0.001%の超レアが出たらその画面で停止します。</p>
-    <p>石を割る前に長い軸を横にします。割る向きが確変の条件に含まれるときは、その手順を優先します。</p>
-    <p>鏡面厳選と超レア厳選は、所持金が1億円未満か、次の購入・窓代で1億円を割るときに停止します。</p>
-    <p>ゲーム右下の矢印で操作パネルをたためます。止めるには「停止」か Esc。再開するときは、石が並んだ画面に戻してからブックマークを押してください。</p>
+    <ul>
+      <li>金策はブックマークを押すとすぐに始まります。厳選はゲーム右下のパネルで対象を選び、開始ボタンを押します。必要な売り場には自動で移動します。</li>
+      <li>どのモードでも超レアが出たら、石をその画面に残して自動操作が停止します。</li>
+      <li>特大金策・大聖堂金策は、所持金が1億円から10億円までの節目に達すると停止します。到達演出が出たら「つづける」で売り場に戻ります。ブックマークを押し直すと、現在の所持金より上の最初の節目を狙います。</li>
+      <li>すべての厳選モード（鏡面厳選・晶洞の鏡面厳選・超レア厳選）は、所持金が1億円未満の場合や、次の購入・窓磨きの支払いで1億円未満になる場合に停止します。</li>
+      <li>通常は石の長い軸を横にしてから割ります。石の向きが確変の条件に含まれるときは、発動に必要な向きを優先します。</li>
+      <li>右下の矢印でパネルを折りたたんでも、自動操作は続きます。ゲームのタブが非表示になると一時停止し、表示を戻すと再開します。</li>
+      <li>手動で止めるには「停止」か <kbd>Esc</kbd> を使います。操作パネルの外をクリック・タップした場合も停止します。再開するときは、石が並ぶ画面に戻ってからブックマークを押します。</li>
+    </ul>
   </section>
 </main>
 <script>
@@ -131,6 +143,8 @@ function runGeodeAuto(mode) {
   const boostMode = mode === 'boost';
   const cathedralMode = mode === 'cathedral';
   const cashFloor = 100_000_000;
+  const cashMilestoneStep = 100_000_000;
+  const lastCashMilestone = 10 * cashMilestoneStep;
   const empty = {name: '中身なし', lot: 'chihuahua', color: '中は石だけ'};
   const orange = '橙色の結晶';
   const purple = '紫の結晶';
@@ -345,6 +359,24 @@ function runGeodeAuto(mode) {
     if (cost > 0) cashCeiling = balance - cost;
   }
 
+  function cashForMilestone() {
+    let savedCash;
+    try {
+      savedCash = readSave().money;
+    } catch {
+      // セーブを読み取れない場合は画面の所持金を使う。
+    }
+    const cash = Number.isFinite(savedCash) ? savedCash : priceFrom(label('money'));
+    if (!Number.isFinite(cash)) throw new Error('所持金を読み取れません。');
+    return cash;
+  }
+
+  function checkCashMilestone(target) {
+    if (target > lastCashMilestone || cashForMilestone() < target) return;
+    stop(`所持金${target / cashMilestoneStep}億円に到達したため停止しました`);
+    throw stopSignal;
+  }
+
   async function pause(milliseconds) {
     await new Promise(resolve => setTimeout(resolve, milliseconds));
     while (running && document.hidden) {
@@ -549,9 +581,9 @@ function runGeodeAuto(mode) {
       await pause(650);
     };
 
-    if (category === 'dome') {
-      if (currentView()?.category !== 'dome') {
-        await change('#modes button[data-m="dome"]', () => currentView()?.category === 'dome');
+    if (category === 'dome' || (category === 'big' && !lot)) {
+      if (currentView()?.category !== category) {
+        await change(`#modes button[data-m="${category}"]`, () => currentView()?.category === category);
       }
       if (!matches()) await change(`#lots button[data-t="${tier}"]`, matches);
       return currentView();
@@ -577,8 +609,9 @@ function runGeodeAuto(mode) {
     return currentView();
   }
 
-  async function waitForShop(view) {
+  async function waitForShop(view, cashMilestone = Infinity) {
     await waitFor(() => {
+      checkCashMilestone(cashMilestone);
       if (stones().length !== view.count) continueMilestone();
       return currentView()?.category === view.category && currentView()?.key === view.key && stones().length === view.count;
     }, '元の売り場に戻れません。ゲーム画面を確認してください。');
@@ -1038,21 +1071,19 @@ function runGeodeAuto(mode) {
   async function run() {
     checkRare();
     checkBalance();
-    const view = currentView();
-    const requiredView = boostMode || crystalMirrorMode ? Boolean(view) : mirrorMode ? view && view.category !== 'dome' :
-      cathedralMode ? view?.key === 'K' : view?.key === 'G2';
-    if (!canvas || !requiredView || stones().length !== view.count) {
-      const shop = boostMode || crystalMirrorMode ? '「いつもの石」「大物」「晶洞」のいずれか' :
-        mirrorMode ? '「いつもの石」か「大物」' : cathedralMode ? '「晶洞 → 大聖堂」' : '「大物 → 特大」';
-      throw new Error(`${shop}で石が並んだ画面から開始してください。`);
+    const initialView = currentView();
+    if (!canvas || !initialView || stones().length !== initialView.count) {
+      throw new Error('売り場で石が並んだ画面から開始してください。');
     }
-    if (boostMode) return runBoost(view);
+    if (boostMode) return runBoost(initialView);
     if (mirrorMode) return runMirror();
     const targetColor = cathedralMode ? empty.color : '';
+    const nextCashMilestone = (Math.floor(cashForMilestone() / cashMilestoneStep) + 1) * cashMilestoneStep;
+    const view = await chooseShop({tier: cathedralMode ? 'K' : 'G2'});
     while (running) {
       checkBalance();
       display(targetColor ? `${targetColor}を探しています` : '次の特大を選んでいます');
-      await waitForShop(view);
+      await waitForShop(view, nextCashMilestone);
       const match = cathedralMode ? await findWindowStone(targetColor) : cheapestShopStone();
       if (!match) {
         display('指定色がないため石を入れ替えます');
@@ -1073,6 +1104,7 @@ function runGeodeAuto(mode) {
         if (steps) await polishStone(steps);
       }
       await settleStone();
+      checkCashMilestone(nextCashMilestone);
       await pause(700);
     }
   }
