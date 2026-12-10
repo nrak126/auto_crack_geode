@@ -110,7 +110,7 @@
     <ul>
       <li>金策はブックマークを押すとすぐに始まります。厳選はゲーム右下のパネルで対象を選び、開始ボタンを押します。必要な売り場には自動で移動します。</li>
       <li>どのモードでも超レアが出たら、石をその画面に残して自動操作が停止します。</li>
-      <li>特大金策・大聖堂金策は、所持金が1億円から10億円までの節目に達すると停止します。到達演出が出たら「つづける」で売り場に戻ります。ブックマークを押し直すと、現在の所持金より上の最初の節目を狙います。</li>
+      <li>すべてのモードは、所持金が1億円から10億円までの1億円刻みの節目に達すると停止します。到達演出が出たら「つづける」で売り場に戻ります。再開すると、現在の所持金より上の最初の節目を狙います。</li>
       <li>すべての厳選モード（鏡面厳選・晶洞の鏡面厳選・超レア厳選）は、所持金が1億円未満の場合や、次の購入・窓磨きの支払いで1億円未満になる場合に停止します。</li>
       <li>通常は石の長い軸を横にしてから割ります。石の向きが確変の条件に含まれるときは、発動に必要な向きを優先します。</li>
       <li>右下の矢印でパネルを折りたたんでも、自動操作は続きます。ゲームのタブが非表示になると一時停止し、表示を戻すと再開します。</li>
@@ -304,6 +304,7 @@ function runGeodeAuto(mode) {
   let mirrorCompleted = 0;
   let updateMirrorSelection;
   let cashCeiling = Infinity;
+  let nextCashMilestone = Infinity;
   let threeModule;
   const stopSignal = Symbol('stopped');
   function updateCompactStatus() {
@@ -371,9 +372,9 @@ function runGeodeAuto(mode) {
     return cash;
   }
 
-  function checkCashMilestone(target) {
-    if (target > lastCashMilestone || cashForMilestone() < target) return;
-    stop(`所持金${target / cashMilestoneStep}億円に到達したため停止しました`);
+  function checkCashMilestone() {
+    if (nextCashMilestone > lastCashMilestone || cashForMilestone() < nextCashMilestone) return;
+    stop(`所持金${nextCashMilestone / cashMilestoneStep}億円に到達したため停止しました`);
     throw stopSignal;
   }
 
@@ -509,6 +510,7 @@ function runGeodeAuto(mode) {
     finish.click();
     await waitFor(() => !visible(finish), '売却後の画面に移れませんでした。', 25);
     cashCeiling = Infinity;
+    checkCashMilestone();
   }
 
   async function revealWindow({index, price}) {
@@ -609,9 +611,9 @@ function runGeodeAuto(mode) {
     return currentView();
   }
 
-  async function waitForShop(view, cashMilestone = Infinity) {
+  async function waitForShop(view) {
     await waitFor(() => {
-      checkCashMilestone(cashMilestone);
+      checkCashMilestone();
       if (stones().length !== view.count) continueMilestone();
       return currentView()?.category === view.category && currentView()?.key === view.key && stones().length === view.count;
     }, '元の売り場に戻れません。ゲーム画面を確認してください。');
@@ -1057,6 +1059,7 @@ function runGeodeAuto(mode) {
         updateMirrorSelection();
         display(`${name}（${grade}）の鏡面を飾りました`);
         await pause(950);
+        checkCashMilestone();
         if (!mirrorTargets.length) {
           stop(`完了｜鏡面 ${mirrorCompleted}個を棚に飾りました`);
           return;
@@ -1075,15 +1078,15 @@ function runGeodeAuto(mode) {
     if (!canvas || !initialView || stones().length !== initialView.count) {
       throw new Error('売り場で石が並んだ画面から開始してください。');
     }
+    nextCashMilestone = (Math.floor(cashForMilestone() / cashMilestoneStep) + 1) * cashMilestoneStep;
     if (boostMode) return runBoost(initialView);
     if (mirrorMode) return runMirror();
     const targetColor = cathedralMode ? empty.color : '';
-    const nextCashMilestone = (Math.floor(cashForMilestone() / cashMilestoneStep) + 1) * cashMilestoneStep;
     const view = await chooseShop({tier: cathedralMode ? 'K' : 'G2'});
     while (running) {
       checkBalance();
       display(targetColor ? `${targetColor}を探しています` : '次の特大を選んでいます');
-      await waitForShop(view, nextCashMilestone);
+      await waitForShop(view);
       const match = cathedralMode ? await findWindowStone(targetColor) : cheapestShopStone();
       if (!match) {
         display('指定色がないため石を入れ替えます');
@@ -1104,7 +1107,6 @@ function runGeodeAuto(mode) {
         if (steps) await polishStone(steps);
       }
       await settleStone();
-      checkCashMilestone(nextCashMilestone);
       await pause(700);
     }
   }
