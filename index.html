@@ -6,11 +6,12 @@
 <style>
   :root { color-scheme: dark; font: 16px/1.65 system-ui, sans-serif; }
   body { margin: 0; background: #171519; color: #f6f0e4; }
-  main { max-width: 42rem; margin: 5vh auto; padding: 1.5rem; }
+  main { max-width: 50rem; margin: 5vh auto; padding: 1.5rem; }
   h1 { margin: 0 0 1rem; line-height: 1.25; }
   ol { padding-left: 1.5rem; }
   li { margin: .45rem 0; }
-  .modes { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: .5rem; }
+  .modes { display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: .5rem; overflow-x: auto; }
+  .modes > a { flex: none; white-space: nowrap; }
   a, button { display: inline-block; padding: .55rem .9rem; border-radius: .45rem;
     border: 1px solid #9c825c; background: #e7c790; color: #21190e; font: inherit;
     font-weight: 650; text-decoration: none; cursor: pointer; }
@@ -27,21 +28,24 @@
   <nav class="modes" aria-label="自動操作モード">
     <a id="launch" draggable="true">💎 特大オート</a>
     <a id="launch-mirror" draggable="true">💎 鏡面集め</a>
+    <a id="launch-crystal" draggable="true">💎 晶洞の鏡面集め</a>
     <a id="launch-boost" draggable="true">💎 確変ループ</a>
     <a id="launch-cathedral" draggable="true">💎 大聖堂金策</a>
   </nav>
   <p><b>特大オート</b>　ゲームの「大物 → 特大」でブックマークを押すとすぐに開始します。通常石を売りながら、超レアが出るまで割り続けます。</p>
-  <p><b>鏡面集め</b>　鉱物とランクの組み合わせを選んで開始します。出やすい産地へ移動し、該当する石を鏡面まで磨きます。成功した石は棚に飾って、その組み合わせを外します。すべてそろうと停止します。</p>
-  <p><b>確変ループ</b>　石が並ぶ画面で、狙う超レアと確変中の売り場を選びます。発動したら、おすすめの売り場か大聖堂で、対応する窓の石を割ります。効果が切れたら発動手順に戻ります。</p>
+  <p><b>鏡面集め</b>　鉱物とランクを選ぶか、「棚から未所持を選ぶ」を押して開始します。未達成のうち集めやすい組み合わせから、産地・サイズ・窓色を選びます。「Sランクを優先」中も、割った石が選択中の対象なら磨きます。実行中も対象を変更できます。</p>
+  <p><b>晶洞の鏡面集め</b>　アメジストドームと大聖堂の鉱物を、種類とランクごとに選んで集めます。</p>
+  <p><b>確変ループ</b>　石が並ぶ画面で、狙う超レアと売り場を選びます。発動したら、おすすめの売り場か大聖堂で、対応する窓の石を割ります。効果が切れたら発動手順に戻ります。発見済みの種類を大聖堂で狙う場合は、最初から通常抽選の石を探します。</p>
   <p><b>大聖堂金策</b>　「晶洞 → 大聖堂」で開始。安い石から窓を開け、「中は石だけ」の札だけ買って割ります。大聖堂アメジストのSは粗磨きと中磨きをして売ります。ひびが入ったときはその時点で売ります。一致する札がなければドームを開いてから大聖堂に戻ります。</p>
   <p>どのモードでも、0.001%の超レアが出たらその画面で停止します。</p>
   <p>鏡面集めと確変ループは、所持金が1億円未満か、次の購入・窓代で1億円を割るときに停止します。</p>
-  <p>止めるにはゲーム右下の「停止」か Esc。再開するときは、石が並んだ画面に戻してからブックマークを押してください。</p>
+  <p>ゲーム右下の矢印で操作パネルをたためます。止めるには「停止」か Esc。再開するときは、石が並んだ画面に戻してからブックマークを押してください。</p>
   <details>
     <summary>ドラッグで登録できない場合</summary>
     <p>下のURLをコピーし、ブックマークの編集画面でURL欄に貼り付けてください。</p>
     <button id="copy" type="button">特大オートをコピー</button>
     <button id="copy-mirror" type="button">鏡面集めをコピー</button>
+    <button id="copy-crystal" type="button">晶洞の鏡面集めをコピー</button>
     <button id="copy-boost" type="button">確変ループをコピー</button>
     <button id="copy-cathedral" type="button">大聖堂金策をコピー</button>
     <textarea id="bookmark" aria-label="ブックマーク用のURL" readonly spellcheck="false"></textarea>
@@ -67,7 +71,8 @@ function runGeodeAuto(mode) {
 
   const usable = element => visible(element) && !element.disabled;
   const label = id => byId(id)?.textContent.trim() ?? '';
-  const mirrorMode = mode === 'mirror';
+  const crystalMirrorMode = mode === 'crystal';
+  const mirrorMode = mode === 'mirror' || crystalMirrorMode;
   const boostMode = mode === 'boost';
   const cathedralMode = mode === 'cathedral';
   const cashFloor = 100_000_000;
@@ -92,24 +97,53 @@ function runGeodeAuto(mode) {
     {key: 'benitoite', id: 1, name: 'ベニトアイト', steps: [mirrorCelestite, celestite, mirrorCelestite], hunt: {lot: 'wollo', color: blue}}
   ];
   const grades = ['S', 'A', 'B', 'C'];
-  // いつもの石の1個あたり。産地ごとの空洞率と、空洞の中での出現率を掛け合わせる。
   const minerals = [
-    {name: '詰まった瑪瑙', lot: 'wollo', color: bands},
-    {name: '水晶', lot: 'chihuahua', initialLot: 'keokuk', color: white},
-    {name: '方解石', lot: 'keokuk', color: orange},
-    {name: '瑪瑙', lot: 'chihuahua', color: white},
-    amethyst,
-    celestite,
-    citrine,
-    {name: '水入り瑪瑙', lot: 'artigas', color: white},
-    {name: 'オパール', lot: 'wollo', color: white},
-    {name: '重晶石', lot: 'keokuk', color: white, expanded: true},
-    {name: '煙水晶', lot: 'artigas', color: '黒っぽい結晶', expanded: true},
-    {name: '黄鉄鉱', lot: 'keokuk', color: '金色に光る粒', expanded: true},
-    {name: '蛍石', lot: 'chihuahua', color: purple, expanded: true},
-    {name: '針鉄鉱入り水晶', lot: 'artigas', color: white, expanded: true},
-    {name: 'ファイアーアゲート', lot: 'chihuahua', color: orange, expanded: true}
+    {type: 'nodule', name: '詰まった瑪瑙', color: bands, fragility: .7},
+    {type: 'quartz', name: '水晶', color: white, fragility: 1},
+    {type: 'calcite', name: '方解石', color: orange, fragility: 1.5},
+    {type: 'agate', name: '瑪瑙', color: white, fragility: .7},
+    {...amethyst, type: 'amethyst', fragility: 1},
+    {...celestite, type: 'celestite', fragility: 1.6, sizeBonus: true},
+    {...citrine, type: 'citrine', fragility: 1, sizeBonus: true},
+    {type: 'enhydro', name: '水入り瑪瑙', color: white, fragility: 1.3, sizeBonus: true},
+    {type: 'opal', name: 'オパール', color: white, fragility: 1.8, sizeBonus: true},
+    {type: 'barite', name: '重晶石', color: white, fragility: 1.6, expanded: true},
+    {type: 'smoky', name: '煙水晶', color: '黒っぽい結晶', fragility: 1, expanded: true},
+    {type: 'pyrite', name: '黄鉄鉱', color: '金色に光る粒', fragility: .9, expanded: true, sizeBonus: true},
+    {type: 'fluorite', name: '蛍石', color: purple, fragility: 1.7, expanded: true, sizeBonus: true},
+    {type: 'goethite', name: '針鉄鉱入り水晶', color: white, fragility: 1, expanded: true, sizeBonus: true},
+    {type: 'fire', name: 'ファイアーアゲート', color: orange, fragility: 1.8, expanded: true, sizeBonus: true}
   ];
+  // ゲームの基礎出現重みと、いつもの石の平均空洞率。
+  const mirrorLots = [
+    {lot: 'chihuahua', name: 'チワワ', unlock: 0, price: 1, hollow: .60,
+      weights: {quartz: 40, agate: 28, calcite: 8, amethyst: 12, celestite: 3, citrine: 3, enhydro: 4, opal: .6, smoky: 6, barite: 4, pyrite: 2, fluorite: 4, goethite: 1.2, fire: .55}},
+    {lot: 'keokuk', name: 'キオカック', unlock: 6, price: 1.3, hollow: .57,
+      weights: {quartz: 44, agate: 6, calcite: 30, amethyst: 4, celestite: 8, citrine: 4, enhydro: 1, opal: .3, smoky: 3, barite: 16, pyrite: 9, fluorite: 1.5, goethite: 2.5}},
+    {lot: 'artigas', name: 'アルティガス', unlock: 15, price: 1.8, hollow: .60,
+      weights: {quartz: 14, agate: 7, calcite: 6, amethyst: 52, celestite: 1, citrine: 9, enhydro: 9, opal: .5, smoky: 16, pyrite: 1, fluorite: 1, goethite: 3.5}},
+    {lot: 'sakoany', name: 'サコアニ', unlock: 30, price: 2.4, hollow: .56,
+      weights: {quartz: 24, agate: 10, calcite: 16, amethyst: 4, celestite: 38, citrine: 3, enhydro: 3, opal: 1, smoky: 5, barite: 5, pyrite: 2, fluorite: 1, goethite: 1}},
+    {lot: 'wollo', name: 'ウォロ', unlock: 50, price: 3.5, hollow: .37,
+      weights: {quartz: 26, agate: 36, calcite: 5, amethyst: 2, celestite: 1, citrine: 2, enhydro: 8, opal: 6, smoky: 4, barite: 2, pyrite: 1, fluorite: 1, goethite: 1.5}}
+  ];
+  const mirrorSizes = [
+    {key: 'M', price: 800, rare: 1.25, share: 4 / 9, cutSeconds: 3},
+    {key: 'L', price: 2000, rare: 1.7, share: 5 / 18, cutSeconds: 3.3},
+    {key: 'X', price: 6000, rare: 2.6, share: 5 / 18, cutSeconds: 3.3},
+    {key: 'G1', price: 20000, rare: 3.2, title: '大玉', cutSeconds: 4.8},
+    {key: 'G2', price: 80000, rare: 4, title: '特大', cutSeconds: 4.8}
+  ];
+  const crystalShops = [
+    {key: 'D', title: 'アメジストドーム', price: 300000, cutSeconds: 4.8, gradeRates: [.06, .19, .35, .40]},
+    {key: 'K', title: '大聖堂', price: 1000000, cutSeconds: 6, gradeRates: [0, .175, .38, .285]}
+  ];
+  const crystalTypeRates = {amethyst: .68, quartz: .15, celestite: .11, citrine: .06};
+  const crystalMinerals = crystalShops.flatMap(({key}) => minerals
+    .filter(mineral => Object.hasOwn(crystalTypeRates, mineral.type))
+    .map(mineral => ({
+      ...mineral, tier: key, name: key === 'D' ? `${mineral.name}ドーム` : `大聖堂${mineral.name}`
+    })));
   const priceFrom = text => {
     const match = text.match(/\d[\d,]*/);
     return match ? Number(match[0].replaceAll(',', '')) : NaN;
@@ -134,14 +168,44 @@ function runGeodeAuto(mode) {
   const panel = document.createElement('aside');
   panel.id = panelId;
   panel.dataset.running = 'true';
+  const panelWidth = 'min(290px, calc(100vw - 24px))';
+  const panelPadding = '10px 12px';
   Object.assign(panel.style, {
     position: 'fixed', right: '12px', bottom: '12px', zIndex: '2147483647',
-    width: 'min(290px, calc(100vw - 24px))', boxSizing: 'border-box', padding: '10px 12px',
+    width: panelWidth, boxSizing: 'border-box', padding: panelPadding,
     background: '#252126', color: '#fff7e6', border: '1px solid #b89c6c', borderRadius: '8px',
     font: '14px/1.45 system-ui, sans-serif', textAlign: 'left'
   });
+  const header = document.createElement('div');
+  Object.assign(header.style, {
+    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px'
+  });
   const heading = document.createElement('strong');
-  heading.textContent = {mirror: '鏡面集め', boost: '確変ループ', cathedral: '大聖堂金策', xl: '特大オート'}[mode];
+  heading.textContent = {mirror: '鏡面集め', crystal: '晶洞の鏡面集め', boost: '確変ループ', cathedral: '大聖堂金策', xl: '特大オート'}[mode];
+  const compactStatus = document.createElement('span');
+  compactStatus.hidden = true;
+  Object.assign(compactStatus.style, {fontSize: '12px', color: '#e7c790', whiteSpace: 'nowrap'});
+  const controls = document.createElement('div');
+  controls.id = `${panelId}-controls`;
+  const minimizeButton = document.createElement('button');
+  minimizeButton.type = 'button';
+  minimizeButton.textContent = '▾';
+  minimizeButton.setAttribute('aria-label', '操作パネルを折りたたむ');
+  minimizeButton.setAttribute('aria-controls', controls.id);
+  minimizeButton.setAttribute('aria-expanded', 'true');
+  Object.assign(minimizeButton.style, {padding: '2px 7px', color: '#21190e', background: '#e7c790'});
+  minimizeButton.onclick = () => {
+    const minimized = !controls.hidden;
+    controls.hidden = minimized;
+    compactStatus.hidden = !minimized;
+    panel.style.width = minimized ? 'max-content' : panelWidth;
+    panel.style.padding = minimized ? '4px 8px' : panelPadding;
+    minimizeButton.textContent = minimized ? '▴' : '▾';
+    minimizeButton.setAttribute('aria-label', minimized ? '操作パネルを広げる' : '操作パネルを折りたたむ');
+    minimizeButton.setAttribute('aria-expanded', String(!minimized));
+    minimizeButton.title = minimized ? status.textContent : '';
+    updateCompactStatus();
+  };
   const status = document.createElement('div');
   status.setAttribute('role', 'status');
   status.style.margin = '6px 0';
@@ -149,18 +213,33 @@ function runGeodeAuto(mode) {
   stopButton.type = 'button';
   stopButton.textContent = cathedralMode ? '停止' : '閉じる';
   Object.assign(stopButton.style, {padding: '4px 10px', color: '#21190e', background: '#e7c790'});
-  panel.append(heading, status, stopButton);
+  header.append(heading, compactStatus, minimizeButton);
+  controls.append(status, stopButton);
+  panel.append(header, controls);
   document.body.append(panel);
 
   let running = true;
+  let started = false;
   let cracked = 0;
   let boostRecipe = null;
   let boostInCathedral = false;
   let mirrorTargets = [];
+  let mirrorPreferS = false;
+  let mirrorCompleted = 0;
+  let updateMirrorSelection;
   let cashCeiling = Infinity;
   const stopSignal = Symbol('stopped');
+  function updateCompactStatus() {
+    if (compactStatus.hidden) return;
+    const progress = mirrorMode ? `${mirrorCompleted}/${mirrorCompleted + mirrorTargets.length}件` :
+      `${cracked.toLocaleString('ja-JP')}個`;
+    compactStatus.textContent = running ? started ? progress : '待機' : `停止・${progress}`;
+  }
+
   const display = message => {
     status.textContent = `${cracked.toLocaleString('ja-JP')}個｜${message}`;
+    updateCompactStatus();
+    if (controls.hidden) minimizeButton.title = status.textContent;
   };
 
   function stop(message) {
@@ -174,8 +253,9 @@ function runGeodeAuto(mode) {
   }
 
   function manualStop(event) {
-    if (!event.isTrusted || panel.contains(event.target)) return;
-    if (event.type === 'pointerdown' || ['Escape', 'Space', 'Enter'].includes(event.code)) {
+    if (!event.isTrusted) return;
+    const outsidePanel = !panel.contains(event.target);
+    if (event.code === 'Escape' || (outsidePanel && (event.type === 'pointerdown' || ['Space', 'Enter'].includes(event.code)))) {
       stop('手動操作で停止');
     }
   }
@@ -314,21 +394,25 @@ function runGeodeAuto(mode) {
     cashCeiling = Infinity;
   }
 
+  async function revealWindow({index, price}) {
+    if (!windowColor(stones()[index])) {
+      await selectStone(index, price);
+      const button = byId('win');
+      if (!usable(button) || !/^窓を磨いて/.test(label('win'))) {
+        throw new Error('窓を磨けません。所持金とゲーム画面を確認してください。');
+      }
+      checkBalance(priceFrom(label('win')));
+      button.click();
+      await waitFor(() => Boolean(windowColor(stones()[index])), '開けた窓の色を読み取れません。', 15);
+    }
+    return windowColor(stones()[index]);
+  }
+
   async function findWindowStone(targetColor) {
     const choices = shopChoices().filter(choice => choice.price > 0)
       .sort((first, second) => first.price - second.price);
     for (const choice of choices) {
-      if (!windowColor(stones()[choice.index])) {
-        await selectStone(choice.index, choice.price);
-        const button = byId('win');
-        if (!usable(button) || !/^窓を磨いて/.test(label('win'))) {
-          throw new Error('窓を磨けません。所持金とゲーム画面を確認してください。');
-        }
-        checkBalance(priceFrom(label('win')));
-        button.click();
-        await waitFor(() => Boolean(windowColor(stones()[choice.index])), '開けた窓の色を読み取れません。', 15);
-      }
-      if (windowColor(stones()[choice.index]) === targetColor) return choice;
+      if (await revealWindow(choice) === targetColor) return choice;
     }
     return null;
   }
@@ -388,7 +472,13 @@ function runGeodeAuto(mode) {
       return currentView();
     }
 
-    if (matches() && readSave().lot === lot) return currentView();
+    if (readSave().lot === lot) {
+      if (matches()) return currentView();
+      if (category === 'big' && currentView()?.category === 'big') {
+        await change(`#lots button[data-t="${tier}"]`, matches);
+        return currentView();
+      }
+    }
     if (currentView()?.category !== 'n') {
       await change('#modes button[data-m="n"]', () => currentView()?.category === 'n');
     }
@@ -471,22 +561,26 @@ function runGeodeAuto(mode) {
     const {key, id, name, steps, hunt} = boostRecipe;
     const huntShop = boostInCathedral ? {tier: 'K', color: hunt.color} : hunt;
     let save = readSave();
-    if (save.seen[key]) throw new Error(`${name}は発見済みのため、ゲーム内で確変の対象になりません。`);
+    const regularCathedralHunt = boostInCathedral && Boolean(save.seen[key]);
+    if (save.seen[key] && !regularCathedralHunt) {
+      throw new Error(`${name}は発見済みのため、ゲーム内で確変の対象になりません。`);
+    }
     await waitForShop(initialView);
 
     let history = [];
     let progress = 0;
     while (running) {
       checkBalance();
-      const remaining = save.lt?.b?.find(entry => entry[0] === id)?.[1] ?? 0;
+      const remaining = regularCathedralHunt ? 0 : save.lt?.b?.find(entry => entry[0] === id)?.[1] ?? 0;
+      const hunting = regularCathedralHunt || remaining > 0;
       if (remaining > 0) {
         history = [];
         progress = 0;
       }
-      const target = remaining > 0 ? huntShop : steps[progress];
-      const phase = remaining > 0
-        ? `${boostInCathedral ? '大聖堂で' : ''}確変 残り${remaining}個`
-        : `発動手順 ${progress + 1}/${steps.length}`;
+      const target = hunting ? huntShop : steps[progress];
+      const phase = regularCathedralHunt ? '大聖堂の通常抽選' :
+        remaining > 0 ? `${boostInCathedral ? '大聖堂で' : ''}確変 残り${remaining}個` :
+          `発動手順 ${progress + 1}/${steps.length}`;
       display(`${name}｜${phase}｜${target.mirror ? '鏡面用の石' : target.name || target.color}を探しています`);
       const view = await chooseShop(target);
       await waitForShop(view);
@@ -498,19 +592,23 @@ function runGeodeAuto(mode) {
 
       const last = save.lt?.h?.at(-1)?.t;
       await buyAndCrack(match, target.color, target.orientation);
-      const isEmpty = usable(byId('next'));
-      const result = {name: isEmpty ? '中身なし' : label('rName'), mirror: false, lot: target.lot, orientation: 0};
-      if (target.mirror && (!target.name || target.name === result.name) &&
-          !isEmpty && usable(byId('pol')) && !visible(byId('rCr'))) {
-        result.mirror = await polishStone(4);
+      let result;
+      if (!hunting) {
+        const isEmpty = usable(byId('next'));
+        result = {name: isEmpty ? '中身なし' : label('rName'), mirror: false, lot: target.lot, orientation: 0};
+        if (target.mirror && (!target.name || target.name === result.name) &&
+            !isEmpty && usable(byId('pol')) && !visible(byId('rCr'))) {
+          result.mirror = await polishStone(4);
+        }
       }
       await settleStone();
       await waitForShop(view);
+      if (regularCathedralHunt) continue;
       await waitFor(() => {
         save = readSave();
         return Boolean(save.lt?.h?.length && save.lt.h.at(-1).t !== last);
       }, '割った石の履歴が更新されず、確変を確認できません。', 25);
-      if (remaining > 0) continue;
+      if (hunting) continue;
 
       result.orientation = save.lt.h.at(-1).o;
       history.push(result);
@@ -519,55 +617,243 @@ function runGeodeAuto(mode) {
     }
   }
 
+  function mirrorGradeRates(big) {
+    const rates = [0, 0, 0, 0];
+    const limits = [1.3, 1.12, .92];
+    const spread = big ? .36 : .16;
+    for (let sample = 0; sample < 32; sample++) {
+      const radius = 1 + ((sample + .5) / 32 - .5) * spread;
+      let previous = 0;
+      limits.forEach((limit, index) => {
+        const above = Math.max(0, Math.min(1, (1.35 - limit / Math.sqrt(radius)) / .6));
+        rates[index] += (above - previous) / 32;
+        previous = above;
+      });
+      rates[3] += (1 - previous) / 32;
+    }
+    return rates;
+  }
+
+  function mirrorWindowRates(shop, size, targets, save, gradesBySize, polish) {
+    const hollow = size.title ? 1 : shop.hollow;
+    const pity = 1 + .12 * Math.max(0, (save.dry || 0) - 3);
+    const gradesForStone = size.title ? gradesBySize.big : gradesBySize.normal;
+    const available = minerals.filter(mineral => save.done || !mineral.expanded);
+    const weights = available.map(mineral => {
+      const base = shop.weights[mineral.type] || 0;
+      const rarity = mineral.sizeBonus ? size.rare : 1;
+      return base * rarity * (['quartz', 'calcite'].includes(mineral.type) ? 1 : pity);
+    });
+    const filledWeight = weights.reduce((sum, weight) => sum + weight, 0);
+    const windows = new Map();
+    available.forEach((mineral, index) => {
+      const chance = mineral.type === 'nodule' ? (1 - hollow) * .2 : hollow * weights[index] / filledWeight;
+      if (chance === 0) return;
+      const targetChance = gradesForStone.reduce((sum, fraction, grade) =>
+        sum + (targets.get(mineral.type)?.has(grades[grade]) ? fraction : 0), 0);
+      addMirrorWindow(windows, mineral.color, chance, targetChance, polish.get(mineral.type));
+    });
+    return windows;
+  }
+
+  function addMirrorWindow(windows, color, chance, targetChance, effort) {
+    const window = windows.get(color) || {chance: 0, finished: 0, steps: 0};
+    window.chance += chance;
+    window.finished += chance * targetChance * effort.success;
+    window.steps += chance * targetChance * effort.steps;
+    windows.set(color, window);
+  }
+
+  function crystalWindowRates(size, selection, polish) {
+    const windows = new Map();
+    const filled = size.gradeRates.reduce((sum, weight) => sum + weight, 0);
+    for (const mineral of crystalMinerals.filter(item => item.tier === size.key)) {
+      const selected = grade => selection.some(item =>
+        item.mineral.tier === mineral.tier && item.mineral.type === mineral.type && item.grade === grade);
+      const requested = size.gradeRates.reduce((sum, weight, index) => sum + (selected(grades[index]) ? weight : 0), 0);
+      const typeRate = crystalTypeRates[mineral.type];
+      const effort = polish.get(mineral.type);
+      addMirrorWindow(windows, mineral.color, typeRate * filled, requested / filled, effort);
+
+      // 大聖堂の最上判定は空の窓。復活した場合は大聖堂アメジストSに変わる。
+      if (size.key === 'K' && mineral.type === 'amethyst') {
+        addMirrorWindow(windows, empty.color, .16, selected('S') ? .42 : 0, effort);
+      }
+    }
+    return windows;
+  }
+
+  const mirrorPolishSeconds = 2;
+
+  function mirrorWindowValue(window, cutSeconds) {
+    return window.finished / (window.chance * cutSeconds + window.steps * mirrorPolishSeconds);
+  }
+
+  function scoreMirrorShop(shop, tier, bySize) {
+    const ranked = bySize.flatMap(({size, windows}) => {
+      const share = size.share || 1;
+      return [...windows.values()].filter(window => window.finished > 0).map(window => ({
+        chance: share * window.chance,
+        finished: share * window.finished,
+        seconds: share * (window.chance * size.cutSeconds + window.steps * mirrorPolishSeconds),
+        value: mirrorWindowValue(window, size.cutSeconds)
+      }));
+    }).sort((first, second) => second.value - first.value);
+    let chance = 0;
+    let finished = 0;
+    let work = 0;
+    let best;
+    // 確率の高い窓から順に許容し、見切り・入れ替えも含めて比較する。
+    for (const window of ranked) {
+      chance += window.chance;
+      finished += window.finished;
+      work += window.seconds;
+      const noMatch = Math.pow(Math.max(0, 1 - chance), tier ? 2 : 3);
+      const probes = (1 - noMatch) / chance;
+      const seconds = probes * (.7 + work) + noMatch * 1.3;
+      const rate = probes * finished / seconds;
+      if (!best || rate > best.rate) best = {shop, tier, bySize, rate, cutoff: window.value};
+    }
+    return best;
+  }
+
+  function planMirrorRoute(selection, save, currentTier) {
+    const targets = new Map();
+    for (const {mineral, grade} of selection) {
+      if (!targets.has(mineral.type)) targets.set(mineral.type, new Set());
+      targets.get(mineral.type).add(grade);
+    }
+    const gradesBySize = {normal: mirrorGradeRates(false), big: mirrorGradeRates(true)};
+    const polish = new Map(minerals.map(mineral => {
+      let success = 1;
+      let steps = 0;
+      for (const fail of [.08, .16, .28, .45]) {
+        steps += success;
+        success *= 1 - Math.min(.9, fail * mineral.fragility);
+      }
+      return [mineral.type, {success, steps}];
+    }));
+    const plans = [];
+    const budget = save.money - cashFloor;
+    if (crystalMirrorMode) {
+      for (const size of crystalShops) {
+        if (budget < size.price * 1.2) continue;
+        const windows = crystalWindowRates(size, selection, polish);
+        plans.push(scoreMirrorShop({name: '晶洞', price: 1}, size.key, [{size, windows}]));
+      }
+      return plans.filter(Boolean).sort((first, second) =>
+        second.rate - first.rate || Number(second.tier === currentTier) - Number(first.tier === currentTier))[0];
+    }
+
+    for (const shop of mirrorLots) {
+      if ((save.n || 0) < shop.unlock) continue;
+      for (const tier of [null, 'G1', 'G2']) {
+        const sizes = mirrorSizes.filter(size => tier ? size.key === tier : !size.title);
+        if (budget < sizes[0].price * shop.price * 1.2) continue;
+        const bySize = sizes.map(size => ({size, windows: mirrorWindowRates(shop, size, targets, save, gradesBySize, polish)}));
+        plans.push(scoreMirrorShop(shop, tier, bySize));
+      }
+    }
+    const staying = plan => plan.shop.lot === save.lot && plan.tier === currentTier;
+    return plans.filter(Boolean).sort((first, second) =>
+      second.rate - first.rate || Number(staying(second)) - Number(staying(first)))[0];
+  }
+
+  function mirrorSizeForPrice(bySize, normalizedPrice) {
+    return bySize.find(({size}, index) => index === bySize.length - 1 ||
+      normalizedPrice < Math.sqrt(size.price * bySize[index + 1].size.price));
+  }
+
+  async function findMirrorStone(plan, selection) {
+    const choices = shopChoices().filter(choice => choice.price > 0).map(choice => {
+      const {size, windows} = mirrorSizeForPrice(plan.bySize, choice.price / plan.shop.price);
+      const acceptable = new Set([...windows].filter(([, window]) =>
+        mirrorWindowValue(window, size.cutSeconds) + 1e-12 >= plan.cutoff).map(([color]) => color));
+      const chance = [...acceptable].reduce((total, color) => total + windows.get(color).finished, 0);
+      return {...choice, acceptable, chance};
+    }).filter(choice => choice.chance > 0)
+      .sort((first, second) => second.chance - first.chance || first.price - second.price);
+    for (const choice of choices) {
+      if (selection !== mirrorTargets) return null;
+      const color = await revealWindow(choice);
+      if (choice.acceptable.has(color)) return {...choice, color};
+    }
+    return null;
+  }
+
+  function shelfMirrors(save) {
+    return new Set((save.col || []).filter(stone => stone.pol === 4 && !stone.cr && Boolean(stone.dome) === crystalMirrorMode)
+      .map(stone => `${crystalMirrorMode ? stone.cls + ':' : ''}${stone.type}:${stone.grade}`));
+  }
+
   async function runMirror() {
-    const total = mirrorTargets.length;
-    while (running && mirrorTargets.length) {
+    while (running) {
+      if (!mirrorTargets.length) {
+        display('対象の選択待ち');
+        await pause(350);
+        continue;
+      }
+
       checkBalance();
       const save = readSave();
-      const target = mirrorTargets.find(({mineral}) => save.done || !mineral.expanded);
-      if (!target) throw new Error('未達成の鉱物は、最初の9種類を標本棚にそろえると解放されます。');
-      const {mineral} = target;
-      const lot = save.done ? mineral.lot : mineral.initialLot || mineral.lot;
-      display(`達成 ${total - mirrorTargets.length}/${total}｜${mineral.name}を探しています`);
-      const view = await chooseShop({lot});
+      const selection = mirrorTargets;
+      const available = selection.filter(({mineral}) => save.done || !mineral.expanded);
+      if (!available.length) {
+        throw new Error('未達成の鉱物は、最初の9種類を標本棚にそろえると解放されます。');
+      }
+      const selectedS = mirrorPreferS ? available.filter(({grade}) => grade === 'S') : [];
+      const sFirst = selectedS.length > 0;
+      const current = currentView();
+      const currentTier = current?.category === 'n' ? null : current?.key;
+      const plan = planMirrorRoute(sFirst ? selectedS : available, save, currentTier);
+      if (!plan) throw new Error('指定した鏡面を狙える売り場がありません。所持金と解放状況を確認してください。');
+      const {shop, tier, bySize} = plan;
+      display(`${sFirst ? 'Sランク優先｜' : ''}${shop.name}・${bySize[0].size.title || 'いつもの石'}で探しています`);
+      const view = await chooseShop({lot: shop.lot, tier});
       await waitForShop(view);
-      const match = await findWindowStone(mineral.color);
+      const match = await findMirrorStone(plan, selection);
+      if (selection !== mirrorTargets) continue;
       if (!match) {
         await replaceStones(view);
         continue;
       }
-      await buyAndCrack(match, mineral.color);
+      await buyAndCrack(match, match.color);
 
       const name = label('rName');
       const grade = label('rGr');
-      const selected = usable(byId('next')) ? -1 :
-        mirrorTargets.findIndex(item => item.mineral.name === name && item.grade === grade);
-      if (selected >= 0 && usable(byId('pol')) && await polishStone(4)) {
+      const selected = usable(byId('next')) ? null :
+        mirrorTargets.find(item => item.mineral.name === name && item.grade === grade);
+      if (selected && await polishStone(4)) {
         const no = readSave().pend?.no;
         if (!Number.isInteger(no)) throw new Error('鏡面になった石を確認できません。');
         await keepStone(`${name}（${grade}・鏡面）`);
         if (!readSave().col?.some(stone => stone.no === no && stone.pol === 4 && !stone.cr)) {
           throw new Error(`${name}（${grade}・鏡面）が標本棚に入ったことを確認できません。`);
         }
-        mirrorTargets.splice(selected, 1);
-        display(`達成 ${total - mirrorTargets.length}/${total}｜${name}（${grade}）の鏡面を飾りました`);
+        selected.check.checked = false;
+        mirrorCompleted++;
+        updateMirrorSelection();
+        display(`${name}（${grade}）の鏡面を飾りました`);
         await pause(950);
+        if (!mirrorTargets.length) {
+          stop(`完了｜鏡面 ${mirrorCompleted}個を棚に飾りました`);
+          return;
+        }
       } else {
         await settleStone();
       }
-      if (mirrorTargets.length) await waitForShop(view);
+      await waitForShop(view);
     }
-    if (running) stop(`完了｜指定した鏡面 ${total}個を棚に飾りました`);
   }
 
   async function run() {
     checkRare();
     checkBalance();
     const view = currentView();
-    const requiredView = boostMode ? Boolean(view) : mirrorMode ? view && view.category !== 'dome' :
+    const requiredView = boostMode || crystalMirrorMode ? Boolean(view) : mirrorMode ? view && view.category !== 'dome' :
       cathedralMode ? view?.key === 'K' : view?.key === 'G2';
     if (!canvas || !requiredView || stones().length !== view.count) {
-      const shop = boostMode ? '「いつもの石」「大物」「晶洞」のいずれか' :
+      const shop = boostMode || crystalMirrorMode ? '「いつもの石」「大物」「晶洞」のいずれか' :
         mirrorMode ? '「いつもの石」か「大物」' : cathedralMode ? '「晶洞 → 大聖堂」' : '「大物 → 特大」';
       throw new Error(`${shop}で石が並んだ画面から開始してください。`);
     }
@@ -596,6 +882,8 @@ function runGeodeAuto(mode) {
   }
 
   function start() {
+    started = true;
+    updateCompactStatus();
     stopButton.textContent = '停止';
     stopButton.onclick = () => stop('停止しました');
     document.addEventListener('keydown', manualStop, true);
@@ -612,11 +900,31 @@ function runGeodeAuto(mode) {
   const startButton = document.createElement('button');
   startButton.type = 'button';
   startButton.style.marginRight = '8px';
-  panel.insertBefore(startButton, stopButton);
+  controls.insertBefore(startButton, stopButton);
 
   if (mirrorMode) {
+    Object.assign(panel.style, {maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto'});
+    const pending = document.createElement('div');
+    Object.assign(pending.style, {maxHeight: '6rem', overflow: 'auto', marginBottom: '8px'});
+    controls.insertBefore(pending, startButton);
+
+    const priorityLabel = document.createElement('label');
+    priorityLabel.style.display = 'block';
+    priorityLabel.style.marginBottom = '8px';
+    const priorityToggle = document.createElement('input');
+    priorityToggle.type = 'checkbox';
+    priorityLabel.title = 'Sを狙う売り場と窓を優先し、割った石は選択中の全対象と照合します。';
+    priorityLabel.append(priorityToggle, ' Sランクを優先');
+    controls.insertBefore(priorityLabel, startButton);
+
+    const settings = document.createElement('details');
+    settings.open = true;
+    settings.style.marginBottom = '8px';
+    const summary = document.createElement('summary');
+    summary.textContent = '対象を変更';
+    settings.append(summary);
     const list = document.createElement('div');
-    Object.assign(list.style, {maxHeight: 'min(50vh, 270px)', overflow: 'auto', marginBottom: '8px'});
+    Object.assign(list.style, {maxHeight: 'min(42vh, 260px)', overflow: 'auto', marginTop: '4px'});
     const table = document.createElement('table');
     table.setAttribute('aria-label', '鏡面にする鉱物とランク');
     table.style.width = '100%';
@@ -625,10 +933,11 @@ function runGeodeAuto(mode) {
       const cell = document.createElement('th');
       cell.scope = 'col';
       cell.textContent = title;
+      Object.assign(cell.style, {position: 'sticky', top: '0', zIndex: '1', background: '#252126'});
       header.append(cell);
     }
     const body = table.createTBody();
-    const choices = minerals.flatMap(mineral => {
+    const choices = (crystalMirrorMode ? crystalMinerals : minerals).flatMap(mineral => {
       const row = body.insertRow();
       const name = document.createElement('th');
       name.scope = 'row';
@@ -638,22 +947,65 @@ function runGeodeAuto(mode) {
         const check = document.createElement('input');
         check.type = 'checkbox';
         check.setAttribute('aria-label', `${mineral.name} ${grade}`);
+        if (mineral.tier === 'K' && mineral.type !== 'amethyst' && grade === 'S') {
+          const unavailable = row.insertCell();
+          unavailable.textContent = '—';
+          unavailable.title = '通常の大聖堂からSが出るのはアメジストです';
+          return null;
+        }
         row.insertCell().append(check);
         return {mineral, grade, check};
-      });
+      }).filter(Boolean);
     });
     list.append(table);
-    panel.insertBefore(list, startButton);
+    settings.append(list);
+    controls.insertBefore(settings, startButton);
+
+    const fillButton = document.createElement('button');
+    fillButton.type = 'button';
+    fillButton.textContent = '棚から未所持を選ぶ';
+    Object.assign(fillButton.style, {display: 'block', marginBottom: '8px'});
+    controls.insertBefore(fillButton, startButton);
     startButton.textContent = '鏡面集めを開始';
-    startButton.disabled = true;
-    display('鉱物とランクを選んで開始');
-    list.onchange = () => {
-      startButton.disabled = !choices.some(({check}) => check.checked);
+    updateMirrorSelection = () => {
+      mirrorTargets = choices.filter(({check}) => check.checked);
+      startButton.disabled = !mirrorTargets.length;
+      const grouped = new Map();
+      for (const {mineral, grade} of mirrorTargets) {
+        if (!grouped.has(mineral.name)) grouped.set(mineral.name, []);
+        grouped.get(mineral.name).push(grade);
+      }
+      const groups = [...grouped].map(([name, wantedGrades]) => `${name} ${wantedGrades.join('・')}`);
+      const progress = document.createElement('strong');
+      progress.textContent = `達成 ${mirrorCompleted}件／未達成 ${mirrorTargets.length}件`;
+      const names = document.createElement('div');
+      names.textContent = groups.length ? groups.join('、') : '選択中の対象なし';
+      pending.replaceChildren(progress, names);
+      updateCompactStatus();
     };
+    list.onchange = updateMirrorSelection;
+    priorityToggle.onchange = () => {
+      mirrorPreferS = priorityToggle.checked;
+      updateMirrorSelection();
+    };
+    fillButton.onclick = () => {
+      try {
+        const save = readSave();
+        const owned = shelfMirrors(save);
+        for (const {mineral, grade, check} of choices) {
+          const key = `${mineral.tier ? mineral.tier + ':' : ''}${mineral.type}:${grade}`;
+          check.checked = Boolean(save.done || !mineral.expanded) && !owned.has(key);
+        }
+        updateMirrorSelection();
+      } catch (error) {
+        display(error.message);
+      }
+    };
+    updateMirrorSelection();
+    display('鉱物とランクを選んで開始');
     startButton.onclick = () => {
-      mirrorTargets = choices.filter(({check}) => check.checked).map(({mineral, grade}) => ({mineral, grade}));
       if (!mirrorTargets.length) return;
-      list.remove();
+      settings.open = false;
       startButton.remove();
       start();
     };
@@ -666,14 +1018,14 @@ function runGeodeAuto(mode) {
   picker.add(new Option('狙う超レアを選択', ''));
   for (const {key, name} of recipes) picker.add(new Option(name, key));
   const huntShopPicker = document.createElement('select');
-  huntShopPicker.setAttribute('aria-label', '確変中の売り場');
+  huntShopPicker.setAttribute('aria-label', '超レアを狙う売り場');
   Object.assign(huntShopPicker.style, {display: 'block', width: '100%', marginBottom: '10px'});
   huntShopPicker.add(new Option('おすすめの売り場で狙う', 'recommended'));
   huntShopPicker.add(new Option('大聖堂で狙う', 'cathedral'));
   startButton.textContent = '確変ループを開始';
   startButton.disabled = true;
-  panel.insertBefore(picker, startButton);
-  panel.insertBefore(huntShopPicker, startButton);
+  controls.insertBefore(picker, startButton);
+  controls.insertBefore(huntShopPicker, startButton);
   display('狙う超レアを選んで開始');
   picker.onchange = () => { startButton.disabled = !picker.value; };
   startButton.onclick = () => {
@@ -691,6 +1043,7 @@ const bookmarkField = document.querySelector('#bookmark');
 for (const [mode, linkId, buttonId] of [
   ['xl', '#launch', '#copy'],
   ['mirror', '#launch-mirror', '#copy-mirror'],
+  ['crystal', '#launch-crystal', '#copy-crystal'],
   ['boost', '#launch-boost', '#copy-boost'],
   ['cathedral', '#launch-cathedral', '#copy-cathedral']
 ]) {
