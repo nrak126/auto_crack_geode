@@ -113,7 +113,7 @@
       <li>金策はブックマークを押すとすぐに始まります。厳選はゲーム右下のパネルで対象を選び、開始ボタンを押します。必要な売り場には自動で移動します。</li>
       <li>起動時や実行中に「入れ子の原石」の案内が出たら「あとで」で閉じます。起動時や売り場への復帰時に「今日の石」の画面が開いていたら、石が並ぶ売り場に戻ります。</li>
       <li>どのモードでも超レアが出たら、石をその画面に残して自動操作が停止します。</li>
-      <li>すべてのモードは、所持金が1億円から10億円までの1億円刻みの節目に達すると停止します。到達演出が出たら「つづける」で売り場に戻ります。再開すると、現在の所持金より上の最初の節目を狙います。</li>
+      <li>すべてのモードは、所持金が1億円から10億円までの節目に初めて達したときに停止します。ゲームの記録にある最高所持金までの節目は飛ばします。到達演出が出たら「つづける」で売り場に戻ります。</li>
       <li>すべての厳選モード（鏡面厳選・晶洞の鏡面厳選・超レア厳選）は、所持金が1億円未満の場合や、次の購入・窓磨きの支払いで1億円未満になる場合に停止します。</li>
       <li>通常は石の長い軸を横にしてから割ります。石の向きが確変の条件に含まれるときは、発動に必要な向きを優先します。</li>
       <li>右下の矢印でパネルを折りたたんでも、自動操作は続きます。ゲームのタブが非表示になると一時停止し、表示を戻すと再開します。</li>
@@ -363,15 +363,21 @@ function runGeodeAuto(mode) {
     if (cost > 0) cashCeiling = balance - cost;
   }
 
-  function cashForMilestone() {
-    let savedCash;
+  function cashForMilestone({includeRecord = false} = {}) {
+    let save;
     try {
-      savedCash = readSave().money;
+      save = readSave();
     } catch {
       // セーブを読み取れない場合は画面の所持金を使う。
     }
-    const cash = Number.isFinite(savedCash) ? savedCash : priceFrom(label('money'));
+    const cash = Number.isFinite(save?.money) ? save.money : priceFrom(label('money'));
     if (!Number.isFinite(cash)) throw new Error('所持金を読み取れません。');
+    if (includeRecord) {
+      // ゲームの最高所持金と、再演出できる最後の節目を起動時に反映する。
+      const record = Number.isFinite(save?.best) ? save.best : 0;
+      const replayed = save?.oku ? (save.okuN || 1) * cashMilestoneStep : 0;
+      return Math.max(cash, record, save?.k10 ? lastCashMilestone : replayed);
+    }
     return cash;
   }
 
@@ -1238,7 +1244,7 @@ function runGeodeAuto(mode) {
     if (!canvas || !initialView || stones().length !== initialView.count) {
       throw new Error('売り場で石が並んだ画面から開始してください。');
     }
-    nextCashMilestone = (Math.floor(cashForMilestone() / cashMilestoneStep) + 1) * cashMilestoneStep;
+    nextCashMilestone = (Math.floor(cashForMilestone({includeRecord: true}) / cashMilestoneStep) + 1) * cashMilestoneStep;
     if (boostMode) return runBoost(initialView);
     if (mirrorMode) return runMirror();
     const targetColor = cathedralMode ? empty.color : '';
