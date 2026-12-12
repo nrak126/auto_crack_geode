@@ -97,6 +97,7 @@
     <h3>鏡面厳選</h3>
     <p><strong>鏡面</strong>は、石にひびを入れず、粗磨きから4段階目まで磨ききった仕上がりです。鏡面厳選では、欲しい鉱物とランク（S・A・B・C）の組み合わせを複数指定し、その仕上がりの石を標本棚に集めます。</p>
     <p>選択済みの鏡面をすべて揃える見込み時間で、産地・サイズ・窓の色を選びます。優先する窓が見つからなければ、すでに見えた窓の石を割る場合と、すぐ入れ替える場合を比べます。</p>
+    <p>標本棚に15種類そろえると、インド・デカン高原の単体9種と共生10組も指定できます。単体と共生は別の標本として扱い、その日の採石場と原石の大きさを考慮して窓を選びます。</p>
     <p>「Sランクを優先」を有効にすると、選んだSランクの鏡面が早く揃う見込みの売り場とサイズを選び、狙いの鉱物が出やすい窓から探します。窓で中身の手がかりを見て、ランクは割ったあとに確認します。</p>
     <p>優先する窓が見つからなければ、同じ売り場ですでに確認した窓から、選んだA・B・Cランクの対象が十分狙える石も割ります。割った結果が選んだ鉱物とランクの組み合わせなら、鏡面を目指して磨きます。指定したSランクが揃ったら、残りの対象を基準に探します。</p>
     <p>「棚から未所持を選ぶ」は、解放済みで指定できる組み合わせのうち、そのランクの鏡面が標本棚にないものを選びます。対象は実行中に変更できます。鏡面を棚に飾った組み合わせは対象から外れ、残りがそろうと停止します。対象外の通常石や、磨きの途中でひびが入った石は売ります。</p>
@@ -112,8 +113,8 @@
     <ul>
       <li>金策はブックマークを押すとすぐに始まります。厳選はゲーム右下のパネルで対象を選び、開始ボタンを押します。必要な売り場には自動で移動します。</li>
       <li>起動時や実行中に「入れ子の原石」の案内が出たら「あとで」で閉じます。起動時や売り場への復帰時に「今日の石」の画面が開いていたら、石が並ぶ売り場に戻ります。</li>
-      <li>どのモードでも超レアが出たら、石をその画面に残して自動操作が停止します。</li>
-      <li>すべてのモードは、所持金が1億円から10億円までの節目に初めて達したときに停止します。ゲームの記録にある最高所持金までの節目は飛ばします。到達演出が出たら「つづける」で売り場に戻ります。</li>
+      <li>どのモードでも、超レアや復活した特別な石が出たら、その画面で停止します。</li>
+      <li>すべてのモードは、売却すると未到達の節目（1〜10億円の各1億円、15億円）に届くときは、石を結果画面に残して停止します。手動で売り、到達演出が出たら「つづける」で売り場に戻って再開してください。ゲームに記録された到達済みの節目は飛ばします。</li>
       <li>すべての厳選モード（鏡面厳選・晶洞の鏡面厳選・超レア厳選）は、所持金が1億円未満の場合や、次の購入・窓磨きの支払いで1億円未満になる場合に停止します。</li>
       <li>通常は石の長い軸を横にしてから割ります。石の向きが確変の条件に含まれるときは、発動に必要な向きを優先します。</li>
       <li>右下の矢印でパネルを折りたたんでも、自動操作は続きます。ゲームのタブが非表示になると一時停止し、表示を戻すと再開します。</li>
@@ -147,12 +148,13 @@ function runGeodeAuto(mode) {
   const cathedralMode = mode === 'cathedral';
   const cashFloor = 100_000_000;
   const cashMilestoneStep = 100_000_000;
-  const lastCashMilestone = 10 * cashMilestoneStep;
+  const cashMilestones = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15].map(step => step * cashMilestoneStep);
   const empty = {name: '中身なし', lot: 'chihuahua', color: '中は石だけ'};
   const orange = '橙色の結晶';
   const purple = '紫の結晶';
   const blue = '青い結晶';
   const white = '白っぽい結晶';
+  const green = '緑の結晶';
   const bands = '縞模様で詰まっている';
   const citrine = {lot: 'artigas', color: orange, name: '黄水晶'};
   const amethyst = {lot: 'artigas', color: purple, name: 'アメジスト'};
@@ -193,6 +195,29 @@ function runGeodeAuto(mode) {
     {type: 'goethite', name: '針鉄鉱入り水晶', color: white, fragility: 1, expanded: true, sizeBonus: true},
     {type: 'fire', name: 'ファイアーアゲート', color: orange, fragility: 1.8, expanded: true, sizeBonus: true}
   ];
+  const deccanMinerals = [
+    {type: 'apoph', name: '魚眼石', color: white, weight: 24, quarryWeight: 3},
+    {type: 'stilbite', name: '束沸石', color: orange, weight: 22, quarryWeight: 3},
+    {type: 'heul', name: '輝沸石', color: orange, weight: 14, quarryWeight: 3, sizeBonus: true},
+    {type: 'prehnite', name: 'ぶどう石', color: green, weight: 14, quarryWeight: 3, sizeBonus: true},
+    {type: 'analcime', name: '方沸石', color: white, weight: 20, quarryWeight: 3},
+    {type: 'mesolite', name: '中沸石', color: white, weight: 4, quarryWeight: 2},
+    {type: 'okenite', name: 'オーケン石', color: white, weight: 3, quarryWeight: 2},
+    {type: 'greenapo', name: '緑の魚眼石', color: green, weight: 2, quarryWeight: 1.5},
+    {type: 'cavansite', name: 'カバンシ石', color: orange, weight: 4.5, quarryWeight: .8, sizeBonus: true}
+  ].map(mineral => ({...mineral, fragility: 1, deccan: true}));
+  const deccanPairs = [
+    ['apoph', 'stilbite'], ['cavansite', 'stilbite'], ['heul', 'stilbite'], ['apoph', 'heul'],
+    ['mesolite', 'apoph'], ['okenite', 'apoph'], ['greenapo', 'stilbite'], ['prehnite', 'apoph'],
+    ['analcime', 'calcite'], ['cavansite', 'heul']
+  ];
+  const deccanCoexisting = deccanPairs.map(([primary, secondary]) => {
+    const base = deccanMinerals.find(mineral => mineral.type === primary);
+    const partner = [...deccanMinerals, ...minerals].find(mineral => mineral.type === secondary);
+    return {...base, primary, type: `${primary}_${secondary}`, name: `${base.name}と${partner.name}`};
+  });
+  const mirrorMinerals = [...minerals, ...deccanMinerals, ...deccanCoexisting];
+  const deccanCoexistenceRate = .22;
   // ゲームの基礎出現重みと、いつもの石の平均空洞率。
   const mirrorLots = [
     {lot: 'chihuahua', name: 'チワワ', unlock: 0, price: 1, hollow: .60,
@@ -204,7 +229,9 @@ function runGeodeAuto(mode) {
     {lot: 'sakoany', name: 'サコアニ', unlock: 30, price: 2.4, hollow: .56,
       weights: {quartz: 24, agate: 10, calcite: 16, amethyst: 4, celestite: 38, citrine: 3, enhydro: 3, opal: 1, smoky: 5, barite: 5, pyrite: 2, fluorite: 1, goethite: 1}},
     {lot: 'wollo', name: 'ウォロ', unlock: 50, price: 3.5, hollow: .37,
-      weights: {quartz: 26, agate: 36, calcite: 5, amethyst: 2, celestite: 1, citrine: 2, enhydro: 8, opal: 6, smoky: 4, barite: 2, pyrite: 1, fluorite: 1, goethite: 1.5}}
+      weights: {quartz: 26, agate: 36, calcite: 5, amethyst: 2, celestite: 1, citrine: 2, enhydro: 8, opal: 6, smoky: 4, barite: 2, pyrite: 1, fluorite: 1, goethite: 1.5}},
+    {lot: 'deccan', name: 'デカン高原', price: 10, hollow: .62,
+      weights: {quartz: 6, calcite: 4, ...Object.fromEntries(deccanMinerals.map(({type, weight}) => [type, weight]))}}
   ];
   const mirrorSizes = [
     {key: 'M', price: 800, rare: 1.25, share: 4 / 9, cutSeconds: 3},
@@ -306,6 +333,7 @@ function runGeodeAuto(mode) {
   let mirrorPreferS = false;
   let mirrorCompleted = 0;
   let updateMirrorSelection;
+  let updateDeccanAvailability;
   let cashCeiling = Infinity;
   let nextCashMilestone = Infinity;
   let threeModule;
@@ -375,15 +403,20 @@ function runGeodeAuto(mode) {
     if (includeRecord) {
       // ゲームの最高所持金と、再演出できる最後の節目を起動時に反映する。
       const record = Number.isFinite(save?.best) ? save.best : 0;
-      const replayed = save?.oku ? (save.okuN || 1) * cashMilestoneStep : 0;
-      return Math.max(cash, record, save?.k10 ? lastCashMilestone : replayed);
+      const replayed = save?.k10 ? Math.max(10, save.okuK || 10) : save?.oku ? save.okuN || 1 : 0;
+      return Math.max(cash, record, replayed * cashMilestoneStep);
     }
     return cash;
   }
 
-  function checkCashMilestone() {
-    if (nextCashMilestone > lastCashMilestone || cashForMilestone() < nextCashMilestone) return;
-    stop(`所持金${nextCashMilestone / cashMilestoneStep}億円に到達したため停止しました`);
+  function checkCashMilestone(proceeds = 0, action = '') {
+    if (!Number.isFinite(nextCashMilestone)) return;
+    const balance = cashForMilestone();
+    if (balance + proceeds < nextCashMilestone) return;
+    const goal = `${nextCashMilestone / cashMilestoneStep}億円`;
+    stop(balance >= nextCashMilestone
+      ? `所持金${goal}に到達したため停止しました`
+      : `「${action}」で所持金が${goal}に達するため、操作前に停止しました`);
     throw stopSignal;
   }
 
@@ -529,6 +562,14 @@ function runGeodeAuto(mode) {
   async function settleStone() {
     const finish = [byId('sell'), byId('next')].find(usable);
     if (!finish) throw new Error('売却または次の石へ進むボタンが見つかりません。');
+    if (Number.isFinite(nextCashMilestone)) {
+      const selling = finish.id === 'sell';
+      // 中身なしも「次の石」で評価額が入る。業者に売却済みなら入金はない。
+      const proceeds = selling ? priceFrom(label('sell')) :
+        label('rSub').startsWith('業者に') ? 0 : priceFrom(label('rVal'));
+      if (!Number.isFinite(proceeds)) throw new Error('受け取る金額を読み取れないため、精算前に停止しました。');
+      checkCashMilestone(proceeds, selling ? '売る' : '次の石');
+    }
     finish.click();
     await waitFor(() => !visible(finish), '売却後の画面に移れませんでした。', 25);
     cashCeiling = Infinity;
@@ -673,6 +714,17 @@ function runGeodeAuto(mode) {
     display('割っています');
     await crackStone();
     cracked++;
+    // 復活演出で現れた特別な石は結果画面に残す。
+    let result;
+    try {
+      result = readSave().pend;
+    } catch {
+      // 画面の操作はセーブ情報がなくても続けられる。
+    }
+    if (result?.bkd && result.bk === result.type && /^qz7[a-d]$/.test(result.type)) {
+      stop(`特別な石を発見 ${label('rName')}`);
+      throw stopSignal;
+    }
   }
 
   function dragStone(dx, dy) {
@@ -887,13 +939,33 @@ function runGeodeAuto(mode) {
     return rates;
   }
 
-  function mirrorWindowRates(shop, size, targets, save, gradesBySize, polish) {
+  function mirrorTargetUnlocked(mineral, save) {
+    return mineral.deccan ? Boolean(save.done2) : !mineral.expanded || Boolean(save.done);
+  }
+
+  function deccanQuarryType(save, date = new Date()) {
+    const day = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+    if (save.decQ?.d === day && deccanMinerals.some(mineral => mineral.type === save.decQ.t)) {
+      return save.decQ.t;
+    }
+    // ゲームと同じ日替わりの採石場。実際の原石の抽選には関与しない。
+    let hash = 2166136261;
+    for (const char of 'deccan' + day) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    const weight = deccanMinerals.reduce((sum, mineral) => sum + mineral.quarryWeight, 0);
+    let pick = (hash >>> 0) % 10000 / 10000 * weight;
+    return deccanMinerals.find(mineral => (pick -= mineral.quarryWeight) < 0).type;
+  }
+
+  function mirrorWindowRates(shop, size, targets, save, gradesBySize, polish, quarryType) {
     const hollow = size.title ? 1 : shop.hollow;
     const pity = 1 + .12 * Math.max(0, (save.dry || 0) - 3);
     const gradesForStone = size.title ? gradesBySize.big : gradesBySize.normal;
-    const available = minerals.filter(mineral => save.done || !mineral.expanded);
+    const deccan = shop.lot === 'deccan';
+    const pool = deccan ? [...minerals, ...deccanMinerals] : minerals;
+    const available = pool.filter(mineral =>
+      (mineral.type === 'nodule' || Object.hasOwn(shop.weights, mineral.type)) && mirrorTargetUnlocked(mineral, save));
     const weights = available.map(mineral => {
-      const base = shop.weights[mineral.type] || 0;
+      const base = (shop.weights[mineral.type] || 0) * (mineral.type === quarryType ? 3 : 1);
       const rarity = mineral.sizeBonus ? size.rare : 1;
       return base * rarity * (['quartz', 'calcite'].includes(mineral.type) ? 1 : pity);
     });
@@ -902,7 +974,13 @@ function runGeodeAuto(mode) {
     available.forEach((mineral, index) => {
       const chance = mineral.type === 'nodule' ? (1 - hollow) * .2 : hollow * weights[index] / filledWeight;
       if (chance === 0) return;
-      addMirrorWindow(windows, mineral.color, chance, targets.get(mineral.type), gradesForStone, polish.get(mineral.type));
+      const variants = deccan ? deccanCoexisting.filter(variant => variant.primary === mineral.type) : [];
+      const singleChance = variants.length ? chance * (1 - deccanCoexistenceRate) : chance;
+      addMirrorWindow(windows, mineral.color, singleChance, targets.get(mineral.type), gradesForStone, polish.get(mineral.type));
+      for (const variant of variants) {
+        addMirrorWindow(windows, variant.color, chance * deccanCoexistenceRate / variants.length,
+          targets.get(variant.type), gradesForStone, polish.get(variant.type));
+      }
     });
     return windows;
   }
@@ -955,7 +1033,7 @@ function runGeodeAuto(mode) {
       targets.get(key).set(grade, index);
     });
     const gradesBySize = {normal: mirrorGradeRates(false), big: mirrorGradeRates(true)};
-    const polish = new Map(minerals.map(mineral => {
+    const polish = new Map(mirrorMinerals.map(mineral => {
       let success = 1;
       let steps = 0;
       for (const stage of polishStages) {
@@ -976,11 +1054,12 @@ function runGeodeAuto(mode) {
     }
 
     for (const shop of mirrorLots) {
-      if ((save.n || 0) < shop.unlock) continue;
+      if (shop.lot === 'deccan' ? !save.done2 : (save.n || 0) < shop.unlock) continue;
+      const quarryType = shop.lot === 'deccan' ? deccanQuarryType(save) : undefined;
       for (const tier of [null, 'G1', 'G2']) {
         const sizes = mirrorSizes.filter(size => tier ? size.key === tier : !size.title);
         if (budget < sizes[0].price * shop.price * 1.2) continue;
-        const bySize = sizes.map(size => ({size, windows: mirrorWindowRates(shop, size, targets, save, gradesBySize, polish)}));
+        const bySize = sizes.map(size => ({size, windows: mirrorWindowRates(shop, size, targets, save, gradesBySize, polish, quarryType)}));
         plans.push({shop, tier, bySize});
       }
     }
@@ -1172,7 +1251,7 @@ function runGeodeAuto(mode) {
 
   function shelfMirrors(save) {
     return new Set((save.col || []).filter(stone => stone.pol === 4 && !stone.cr && Boolean(stone.dome) === crystalMirrorMode)
-      .map(stone => `${crystalMirrorMode ? stone.cls + ':' : ''}${stone.type}:${stone.grade}`));
+      .map(stone => `${crystalMirrorMode ? stone.cls + ':' : ''}${stone.co || stone.type}:${stone.grade}`));
   }
 
   async function runMirror() {
@@ -1186,9 +1265,10 @@ function runGeodeAuto(mode) {
       checkBalance();
       const save = readSave();
       const selection = mirrorTargets;
-      const available = selection.filter(({mineral}) => save.done || !mineral.expanded);
+      const available = selection.filter(({mineral}) => mirrorTargetUnlocked(mineral, save));
       if (!available.length) {
-        throw new Error('未達成の鉱物は、最初の9種類を標本棚にそろえると解放されます。');
+        const needed = selection.some(({mineral}) => mineral.deccan) ? 15 : 9;
+        throw new Error(`標本棚に${needed}種類そろえると、選んだ鉱物を探せます。`);
       }
       const current = currentView();
       const currentTier = current?.category === 'n' ? null : current?.key;
@@ -1215,10 +1295,12 @@ function runGeodeAuto(mode) {
         const no = readSave().pend?.no;
         if (!Number.isInteger(no)) throw new Error('鏡面になった石を確認できません。');
         await keepStone(`${name}（${grade}・鏡面）`);
-        if (!readSave().col?.some(stone => stone.no === no && stone.pol === 4 && !stone.cr)) {
+        const saved = readSave();
+        if (!saved.col?.some(stone => stone.no === no && stone.pol === 4 && !stone.cr)) {
           throw new Error(`${name}（${grade}・鏡面）が標本棚に入ったことを確認できません。`);
         }
         selected.check.checked = false;
+        updateDeccanAvailability(saved);
         mirrorCompleted++;
         updateMirrorSelection();
         display(`${name}（${grade}）の鏡面を飾りました`);
@@ -1244,7 +1326,8 @@ function runGeodeAuto(mode) {
     if (!canvas || !initialView || stones().length !== initialView.count) {
       throw new Error('売り場で石が並んだ画面から開始してください。');
     }
-    nextCashMilestone = (Math.floor(cashForMilestone({includeRecord: true}) / cashMilestoneStep) + 1) * cashMilestoneStep;
+    const cashRecord = cashForMilestone({includeRecord: true});
+    nextCashMilestone = cashMilestones.find(amount => amount > cashRecord) ?? Infinity;
     if (boostMode) return runBoost(initialView);
     if (mirrorMode) return runMirror();
     const targetColor = cathedralMode ? empty.color : '';
@@ -1336,7 +1419,13 @@ function runGeodeAuto(mode) {
       header.append(cell);
     }
     const body = table.createTBody();
-    const choices = (crystalMirrorMode ? crystalMinerals : minerals).flatMap(mineral => {
+    const choices = (crystalMirrorMode ? crystalMinerals : mirrorMinerals).flatMap(mineral => {
+      if (mineral === deccanMinerals[0] || mineral === deccanCoexisting[0]) {
+        const heading = document.createElement('th');
+        heading.colSpan = grades.length + 1;
+        heading.textContent = mineral.primary ? 'デカン高原の共生' : 'デカン高原の単体（15種類で解放）';
+        body.insertRow().append(heading);
+      }
       const row = body.insertRow();
       const name = document.createElement('th');
       name.scope = 'row';
@@ -1382,14 +1471,29 @@ function runGeodeAuto(mode) {
       pending.replaceChildren(progress, names);
       updateCompactStatus();
     };
+    const deccanChecks = choices.filter(({mineral}) => mineral.deccan).map(({check}) => check);
+    updateDeccanAvailability = save => {
+      for (const check of deccanChecks) {
+        check.disabled = !save?.done2;
+        check.title = check.disabled ? '標本棚に15種類そろえると解放されます' : '';
+      }
+    };
+    if (deccanChecks.length) {
+      try {
+        updateDeccanAvailability(readSave());
+      } catch {
+        updateDeccanAvailability();
+      }
+    }
     list.onchange = updateMirrorSelection;
     fillButton.onclick = () => {
       try {
         const save = readSave();
         const owned = shelfMirrors(save);
+        updateDeccanAvailability(save);
         for (const {mineral, grade, check} of choices) {
           const key = `${mineral.tier ? mineral.tier + ':' : ''}${mineral.type}:${grade}`;
-          check.checked = Boolean(save.done || !mineral.expanded) && !owned.has(key);
+          check.checked = mirrorTargetUnlocked(mineral, save) && !owned.has(key);
         }
         updateMirrorSelection();
       } catch (error) {
