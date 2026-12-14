@@ -34,6 +34,7 @@
     <nav class="modes" aria-labelledby="money-modes">
       <a id="launch" draggable="true">💎 特大金策</a>
       <a id="launch-cathedral" draggable="true">💎 大聖堂金策</a>
+      <a id="launch-cash-goal" draggable="true">💎 所持金調整</a>
     </nav>
   </div>
   <div class="mode-group">
@@ -75,6 +76,7 @@
         <div class="modes" role="group" aria-labelledby="money-copies">
           <button id="copy" type="button">特大金策をコピー</button>
           <button id="copy-cathedral" type="button">大聖堂金策をコピー</button>
+          <button id="copy-cash-goal" type="button">所持金調整をコピー</button>
         </div>
       </div>
       <div class="mode-group">
@@ -94,10 +96,13 @@
     <p>売り場で一番安い特大を割って売ります。石の種類と売値に応じて、磨かずに売る場合も含めて0〜4回を比較します。ひびが入る確率とそのときの売値も考慮し、平均の売値が最も高くなる回数を選びます。途中でひびが入れば、その時点で売ります。</p>
     <h3>大聖堂金策</h3>
     <p>安い石から窓を磨き、「中は石だけ」と表示された石を買って割ります。この表示は購入前の見え方で、割ると鉱物が出る場合があります。Sランクの大聖堂アメジストは3回（粗磨き・中磨き・仕上げ）磨いてから売り、その他の通常石はそのまま売ります。途中でひびが入れば、その時点で売ります。該当する石がなければ、アメジストドームを経由して大聖堂の品ぞろえを入れ替えます。</p>
+    <h3>所持金調整</h3>
+    <p>目標額と「以上」「以下」「ぴったり」を選び、その条件を満たした時点で停止します。石を割って売ると所持金が増え、窓をのぞくと窓代だけ減ります。所持金調整では指定した金額を停止の基準にします。</p>
     <h3>鏡面厳選</h3>
     <p><strong>鏡面</strong>は、石にひびを入れず、粗磨きから4段階目まで磨ききった仕上がりです。鏡面厳選では、欲しい鉱物とランク（S・A・B・C）の組み合わせを複数指定し、その仕上がりの石を標本棚に集めます。</p>
     <p>選択済みの鏡面をすべて揃える見込み時間で、産地・サイズ・窓の色を選びます。優先する窓が見つからなければ、すでに見えた窓の石を割る場合と、すぐ入れ替える場合を比べます。</p>
     <p>標本棚に15種類そろえると、インド・デカン高原の単体9種と共生10組も指定できます。単体と共生は別の標本として扱い、その日の採石場と原石の大きさを考慮して窓を選びます。</p>
+    <p>「中身なし」は、いつもの石を5段階磨いた「石の鏡面」をランクなしで集めます。「採石場の自動変更」を有効にすると、支払い後も1億2,000万円以上残り、平均で収集が早まるときに、1回2,000万円で変更します。変更するたびに、次の変更で収集が早まるか再判定します。</p>
     <p>「Sランクを優先」を有効にすると、選んだSランクの鏡面が早く揃う見込みの売り場とサイズを選び、狙いの鉱物が出やすい窓から探します。窓で中身の手がかりを見て、ランクは割ったあとに確認します。</p>
     <p>優先する窓が見つからなければ、同じ売り場ですでに確認した窓から、選んだA・B・Cランクの対象が十分狙える石も割ります。割った結果が選んだ鉱物とランクの組み合わせなら、鏡面を目指して磨きます。指定したSランクが揃ったら、残りの対象を基準に探します。</p>
     <p>「棚から未所持を選ぶ」は、解放済みで指定できる組み合わせのうち、そのランクの鏡面が標本棚にないものを選びます。対象は実行中に変更できます。鏡面を棚に飾った組み合わせは対象から外れ、残りがそろうと停止します。対象外の通常石や、磨きの途中でひびが入った石は売ります。</p>
@@ -111,10 +116,10 @@
   <section aria-labelledby="common-guide-title">
     <h2 id="common-guide-title">共通の操作と停止条件</h2>
     <ul>
-      <li>金策はブックマークを押すとすぐに始まります。厳選はゲーム右下のパネルで対象を選び、開始ボタンを押します。必要な売り場には自動で移動します。</li>
+      <li>特大金策と大聖堂金策はブックマークを押すとすぐに始まります。所持金調整と厳選は、ゲーム右下のパネルで条件を選び、開始ボタンを押します。必要な売り場には自動で移動します。</li>
       <li>起動時や実行中に「入れ子の原石」の案内が出たら「あとで」で閉じます。起動時や売り場への復帰時に「今日の石」の画面が開いていたら、石が並ぶ売り場に戻ります。</li>
       <li>どのモードでも、超レアや復活した特別な石が出たら、その画面で停止します。</li>
-      <li>すべてのモードは、売却すると未到達の節目（1〜10億円の各1億円、15億円）に届くときは、石を結果画面に残して停止します。手動で売り、到達演出が出たら「つづける」で売り場に戻って再開してください。ゲームに記録された到達済みの節目は飛ばします。</li>
+      <li>特大金策・大聖堂金策・厳選では、売却すると未到達の節目（1〜10億円の各1億円、15億円）に届くときは、石を結果画面に残して停止します。手動で売り、到達演出が出たら「つづける」で売り場に戻って再開してください。ゲームに記録された到達済みの節目は飛ばします。</li>
       <li>すべての厳選モード（鏡面厳選・晶洞の鏡面厳選・超レア厳選）は、所持金が1億円未満の場合や、次の購入・窓磨きの支払いで1億円未満になる場合に停止します。</li>
       <li>通常は石の長い軸を横にしてから割ります。石の向きが確変の条件に含まれるときは、発動に必要な向きを優先します。</li>
       <li>右下の矢印でパネルを折りたたんでも、自動操作は続きます。ゲームのタブが非表示になると一時停止し、表示を戻すと再開します。</li>
@@ -146,6 +151,7 @@ function runGeodeAuto(mode) {
   const mirrorMode = mode === 'mirror' || crystalMirrorMode;
   const boostMode = mode === 'boost';
   const cathedralMode = mode === 'cathedral';
+  const cashGoalMode = mode === 'cash-goal';
   const cashFloor = 100_000_000;
   const cashMilestoneStep = 100_000_000;
   const cashMilestones = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15].map(step => step * cashMilestoneStep);
@@ -178,6 +184,12 @@ function runGeodeAuto(mode) {
     {name: '鏡面', multiplier: 1.4, failure: .45}
   ];
   const polishFailure = (stage, fragility) => Math.min(.9, stage.failure * fragility);
+  const emptyPolishStages = [
+    {name: '粗磨き', failure: .25}, {name: '中磨き', failure: .35}, {name: '細磨き', failure: .45},
+    {name: '仕上げ', failure: .55}, {name: '鏡面', failure: .99}
+  ];
+  const emptyMirror = {type: 'none', name: empty.name, color: empty.color, fragility: 1};
+  const quarryChangeFee = 20_000_000;
   const minerals = [
     {type: 'nodule', name: '詰まった瑪瑙', color: bands, fragility: .7},
     {type: 'quartz', name: '水晶', color: white, fragility: 1},
@@ -216,7 +228,7 @@ function runGeodeAuto(mode) {
     const partner = [...deccanMinerals, ...minerals].find(mineral => mineral.type === secondary);
     return {...base, primary, type: `${primary}_${secondary}`, name: `${base.name}と${partner.name}`};
   });
-  const mirrorMinerals = [...minerals, ...deccanMinerals, ...deccanCoexisting];
+  const mirrorMinerals = [...minerals, ...deccanMinerals, ...deccanCoexisting, emptyMirror];
   const deccanCoexistenceRate = .22;
   // ゲームの基礎出現重みと、いつもの石の平均空洞率。
   const mirrorLots = [
@@ -287,7 +299,7 @@ function runGeodeAuto(mode) {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px'
   });
   const heading = document.createElement('strong');
-  heading.textContent = {mirror: '鏡面厳選', crystal: '晶洞の鏡面厳選', boost: '超レア厳選', cathedral: '大聖堂金策', xl: '特大金策'}[mode];
+  heading.textContent = {mirror: '鏡面厳選', crystal: '晶洞の鏡面厳選', boost: '超レア厳選', cathedral: '大聖堂金策', xl: '特大金策', 'cash-goal': '所持金調整'}[mode];
   const compactStatus = document.createElement('span');
   compactStatus.hidden = true;
   Object.assign(compactStatus.style, {fontSize: '12px', color: '#e7c790', whiteSpace: 'nowrap'});
@@ -331,9 +343,11 @@ function runGeodeAuto(mode) {
   let boostInCathedral = false;
   let mirrorTargets = [];
   let mirrorPreferS = false;
+  let mirrorChangeQuarry = true;
   let mirrorCompleted = 0;
   let updateMirrorSelection;
   let updateDeccanAvailability;
+  let cashGoal;
   let cashCeiling = Infinity;
   let nextCashMilestone = Infinity;
   let threeModule;
@@ -459,9 +473,13 @@ function runGeodeAuto(mode) {
     }
   }
 
-  async function selectStone(index, expectedPrice) {
-    const selected = () => stones()[index]?.classList.contains('sel') &&
-      visible(byId('buy')) && priceFrom(label('buy')) === expectedPrice && /で買う/.test(label('buy'));
+  async function selectStone(index, expectedPrice, forWindow = false) {
+    const selected = () => {
+      const tag = stones()[index];
+      if (!tag?.classList.contains('sel') || cardPrice(tag) !== expectedPrice) return false;
+      if (forWindow) return usable(byId('win')) && /^窓を磨いて/.test(label('win'));
+      return visible(byId('buy')) && priceFrom(label('buy')) === expectedPrice && /で買う/.test(label('buy'));
+    };
     for (const offset of [0.20, 0.28, 0.13, 0.34, 0.08]) {
       if (selected()) return;
       const tag = stones()[index];
@@ -487,11 +505,11 @@ function runGeodeAuto(mode) {
     throw new Error('割った結果を確認できません。ゲーム画面を確認してください。');
   }
 
-  async function polishStone(steps) {
+  async function polishStone(steps, stages = polishStages) {
     for (let index = 0; index < steps; index++) {
       if (visible(byId('rCr'))) return false;
       const button = byId('pol');
-      const stage = polishStages[index];
+      const stage = stages[index];
       if (!usable(button) || !label('pol').startsWith(stage.name)) {
         throw new Error(`${stage.name}のボタンを確認できません。結果画面を確認してください。`);
       }
@@ -519,11 +537,11 @@ function runGeodeAuto(mode) {
         gesture('pointerup', center, 0);
       }
 
-      const nextStage = polishStages[index + 1];
+      const nextStage = stages[index + 1];
       await waitFor(() => usable(byId('sell')) && (visible(byId('rCr')) || (nextStage
         ? label('pol').startsWith(nextStage.name)
         : visible(byId('rMir')))),
-      '磨いた結果を確認できません。ゲーム画面を確認してください。', 45);
+      '磨いた結果を確認できません。ゲーム画面を確認してください。', stages === emptyPolishStages ? 90 : 45);
       if (visible(byId('rCr'))) return false;
     }
     return true;
@@ -559,14 +577,18 @@ function runGeodeAuto(mode) {
     cashCeiling = Infinity;
   }
 
+  function settlementAmount(finish) {
+    // 中身なしも「次の石」で評価額が入る。業者に売却済みなら入金はない。
+    if (finish?.id === 'sell') return priceFrom(label('sell'));
+    return label('rSub').startsWith('業者に') ? 0 : priceFrom(label('rVal'));
+  }
+
   async function settleStone() {
     const finish = [byId('sell'), byId('next')].find(usable);
     if (!finish) throw new Error('売却または次の石へ進むボタンが見つかりません。');
     if (Number.isFinite(nextCashMilestone)) {
       const selling = finish.id === 'sell';
-      // 中身なしも「次の石」で評価額が入る。業者に売却済みなら入金はない。
-      const proceeds = selling ? priceFrom(label('sell')) :
-        label('rSub').startsWith('業者に') ? 0 : priceFrom(label('rVal'));
+      const proceeds = settlementAmount(finish);
       if (!Number.isFinite(proceeds)) throw new Error('受け取る金額を読み取れないため、精算前に停止しました。');
       checkCashMilestone(proceeds, selling ? '売る' : '次の石');
     }
@@ -576,14 +598,16 @@ function runGeodeAuto(mode) {
     checkCashMilestone();
   }
 
-  async function revealWindow({index, price}) {
+  async function revealWindow({index, price}, expectedFee) {
     if (!windowColor(stones()[index])) {
-      await selectStone(index, price);
+      await selectStone(index, price, expectedFee !== undefined);
       const button = byId('win');
       if (!usable(button) || !/^窓を磨いて/.test(label('win'))) {
         throw new Error('窓を磨けません。所持金とゲーム画面を確認してください。');
       }
-      checkBalance(priceFrom(label('win')));
+      const fee = priceFrom(label('win'));
+      if (expectedFee !== undefined && expectedFee !== fee) throw new Error('予定した窓代と表示額が違うため停止しました。');
+      checkBalance(fee);
       button.click();
       await waitFor(() => Boolean(windowColor(stones()[index])), '開けた窓の色を読み取れません。', 15);
     }
@@ -619,7 +643,7 @@ function runGeodeAuto(mode) {
     await pause(650);
   }
 
-  function readSave() {
+  function readSave(message = 'ゲームのセーブ情報が読めず、確変を確認できません。') {
     let save;
     try {
       save = JSON.parse(localStorage.getItem('geode_wari_v1'));
@@ -627,7 +651,7 @@ function runGeodeAuto(mode) {
       // Access can fail if the browser blocks local storage.
     }
     if (!save?.seen || typeof save.lot !== 'string') {
-      throw new Error('ゲームのセーブ情報が読めず、確変を確認できません。');
+      throw new Error(message);
     }
     return save;
   }
@@ -674,18 +698,18 @@ function runGeodeAuto(mode) {
     return currentView();
   }
 
-  async function waitForShop(view) {
+  async function waitForShop(view, attempts = 60) {
     const ready = () => {
       checkCashMilestone();
       if (stones().length !== view.count) continueMilestone();
       return currentView()?.category === view.category && currentView()?.key === view.key && stones().length === view.count;
     };
     const error = '元の売り場に戻れません。ゲーム画面を確認してください。';
-    await waitFor(() => visible(byId('dayP')) || ready(), error);
+    await waitFor(() => visible(byId('dayP')) || ready(), error, attempts);
     if (visible(byId('dayP'))) {
       checkCashMilestone();
       await chooseShop(view.category === 'n' ? {lot: view.key} : {tier: view.key});
-      await waitFor(ready, error);
+      await waitFor(ready, error, attempts);
     }
   }
 
@@ -982,6 +1006,10 @@ function runGeodeAuto(mode) {
           targets.get(variant.type), gradesForStone, polish.get(variant.type));
       }
     });
+    if (!size.title && targets.has(emptyMirror.type)) {
+      addMirrorWindow(windows, emptyMirror.color, (1 - hollow) * .8,
+        targets.get(emptyMirror.type), [], polish.get(emptyMirror.type));
+    }
     return windows;
   }
 
@@ -989,7 +1017,7 @@ function runGeodeAuto(mode) {
     const window = windows.get(color) || {chance: 0, outcomes: new Map()};
     window.chance += chance;
     for (const [grade, index] of gradeTargets || []) {
-      const selected = chance * gradeRates[grades.indexOf(grade)];
+      const selected = chance * (grade === '' ? 1 : gradeRates[grades.indexOf(grade)]);
       if (!selected) continue;
       const finished = selected * effort.success;
       const steps = selected * effort.steps;
@@ -1025,7 +1053,7 @@ function runGeodeAuto(mode) {
     return .7 + work + noMatch * mirrorRestockSeconds / probes;
   }
 
-  function mirrorShopPlans(selection, save) {
+  function mirrorShopPlans(selection, save, deccanQuarryOverride) {
     const targets = new Map();
     selection.forEach(({mineral, grade}, index) => {
       const key = mineral.tier ? `${mineral.tier}:${mineral.type}` : mineral.type;
@@ -1036,9 +1064,15 @@ function runGeodeAuto(mode) {
     const polish = new Map(mirrorMinerals.map(mineral => {
       let success = 1;
       let steps = 0;
-      for (const stage of polishStages) {
+      const isEmpty = mineral === emptyMirror;
+      for (const stage of isEmpty ? emptyPolishStages : polishStages) {
         steps += success;
-        success *= 1 - polishFailure(stage, mineral.fragility);
+        success *= 1 - (isEmpty ? stage.failure * .99 : polishFailure(stage, mineral.fragility));
+      }
+      // 中身なしはひびからの復活に加え、ごくまれに最初から5段成功する。
+      if (isEmpty) {
+        success = .0001 + .9999 * success;
+        steps = .0001 * emptyPolishStages.length + .9999 * steps;
       }
       return [mineral.type, {success, steps}];
     }));
@@ -1055,7 +1089,7 @@ function runGeodeAuto(mode) {
 
     for (const shop of mirrorLots) {
       if (shop.lot === 'deccan' ? !save.done2 : (save.n || 0) < shop.unlock) continue;
-      const quarryType = shop.lot === 'deccan' ? deccanQuarryType(save) : undefined;
+      const quarryType = shop.lot === 'deccan' ? deccanQuarryOverride ?? deccanQuarryType(save) : undefined;
       for (const tier of [null, 'G1', 'G2']) {
         const sizes = mirrorSizes.filter(size => tier ? size.key === tier : !size.title);
         if (budget < sizes[0].price * shop.price * 1.2) continue;
@@ -1066,7 +1100,7 @@ function runGeodeAuto(mode) {
     return plans;
   }
 
-  function planMirrorRoute(selection, save, currentTier) {
+  function mirrorRouteInputs(selection, save, currentTier) {
     const plans = mirrorShopPlans(selection, save);
     const staying = plan => plan.tier === currentTier && (crystalMirrorMode || plan.shop.lot === save.lot);
     const unitWeights = Array(selection.length).fill(1);
@@ -1077,8 +1111,15 @@ function runGeodeAuto(mode) {
 
     const selectedS = mirrorPreferS ? reachable.filter(index => selection[index].grade === 'S') : [];
     const priorityTargets = selectedS.length ? selectedS : reachable;
+    return {plans, staying, soloTimes, reachable, priorityTargets, sFirst: selectedS.length > 0};
+  }
+
+  function planMirrorRoute(selection, save, currentTier) {
+    const inputs = mirrorRouteInputs(selection, save, currentTier);
+    if (!inputs) return;
+    const {plans, staying, soloTimes, reachable, priorityTargets, sFirst} = inputs;
     const best = planMirrorCompletion(plans, priorityTargets, soloTimes, staying);
-    return {...best.plan, completionScores: completionWindowScores(best.windows), sFirst: selectedS.length > 0,
+    return {...best.plan, completionScores: completionWindowScores(best.windows), sFirst,
       timeSavings: visibleTargets => priorityTargets.length === reachable.length && best.timeSavings ? best.timeSavings :
         mirrorCompletionSavings(plans, selection, reachable, soloTimes, staying, visibleTargets)};
   }
@@ -1249,12 +1290,59 @@ function runGeodeAuto(mode) {
     return best ?? null;
   }
 
+  function quarryChangeWorthwhile(selection, save, currentTier) {
+    if (save.money < cashFloor + 2 * quarryChangeFee) return false;
+    const inputs = mirrorRouteInputs(selection, save, currentTier);
+    if (!inputs?.priorityTargets.some(index => selection[index].mineral.deccan)) return false;
+    const {plans, staying, soloTimes, priorityTargets} = inputs;
+    const score = candidatePlans =>
+      planMirrorCompletion(candidatePlans, priorityTargets, soloTimes, staying)?.score ?? Infinity;
+    const currentScore = score(plans);
+    const currentQuarry = deccanQuarryType(save);
+    const afterPayment = {...save, money: save.money - quarryChangeFee};
+    let weightedScore = 0;
+    let weight = 0;
+    for (const mineral of deccanMinerals) {
+      if (mineral.type === currentQuarry) continue;
+      weight += mineral.quarryWeight;
+      weightedScore += mineral.quarryWeight * score(mirrorShopPlans(selection, afterPayment, mineral.type));
+    }
+    return weightedScore < currentScore * weight;
+  }
+
+  async function changeMirrorQuarry(save, selection) {
+    const button = document.querySelector('#lotHint .dqB');
+    if (!usable(button) || parseCashGoal(button.textContent.trim().replace(/で変える$/, '')) !== quarryChangeFee) return false;
+    const before = readSave();
+    if (!running || !mirrorChangeQuarry || selection !== mirrorTargets || before.money !== save.money ||
+        before.money < cashFloor + 2 * quarryChangeFee || deccanQuarryType(before) !== deccanQuarryType(save)) return false;
+    button.click();
+    if (!usable(button) || button.textContent.trim() !== 'もう一度押すと変わる') return false;
+    checkBalance(quarryChangeFee);
+    button.click();
+    await waitFor(() => {
+      const after = readSave();
+      return after.money === before.money - quarryChangeFee && deccanQuarryType(after) !== deccanQuarryType(before);
+    }, '採石場の変更結果を確認できません。', 25);
+    cashCeiling = Infinity;
+    display(`採石場を変更｜${deccanMinerals.find(mineral => mineral.type === deccanQuarryType(readSave())).name}が多い`);
+    return true;
+  }
+
+  function isShelfMirror(stone) {
+    if (stone.cr || Boolean(stone.dome) !== crystalMirrorMode) return false;
+    if (stone.type !== emptyMirror.type) return stone.pol === polishStages.length;
+    return !stone.dome && !stone.daily && !stone.kf && !stone.ult && stone.nest == null &&
+      stone.pol === emptyPolishStages.length;
+  }
+
   function shelfMirrors(save) {
-    return new Set((save.col || []).filter(stone => stone.pol === 4 && !stone.cr && Boolean(stone.dome) === crystalMirrorMode)
-      .map(stone => `${crystalMirrorMode ? stone.cls + ':' : ''}${stone.co || stone.type}:${stone.grade}`));
+    return new Set((save.col || []).filter(isShelfMirror)
+      .map(stone => `${crystalMirrorMode ? stone.cls + ':' : ''}${stone.co || stone.type}:${stone.grade || ''}`));
   }
 
   async function runMirror() {
+    let quarryCheckedSelection;
     while (running) {
       if (!mirrorTargets.length) {
         display('対象の選択待ち');
@@ -1279,6 +1367,14 @@ function runGeodeAuto(mode) {
       display(`${priority}${shop.name}・${bySize[0].size.title || 'いつもの石'}で探しています`);
       const view = await chooseShop({lot: shop.lot, tier});
       await waitForShop(view);
+      if (mirrorChangeQuarry && quarryCheckedSelection !== selection &&
+          shop.lot === 'deccan' && save.money >= cashFloor + 2 * quarryChangeFee && selection === mirrorTargets) {
+        quarryCheckedSelection = selection;
+        if (quarryChangeWorthwhile(available, save, currentTier) && await changeMirrorQuarry(save, selection)) {
+          quarryCheckedSelection = undefined;
+          continue;
+        }
+      }
       const match = await findMirrorStone(plan, selection);
       if (selection !== mirrorTargets) continue;
       if (!match) {
@@ -1291,19 +1387,21 @@ function runGeodeAuto(mode) {
       const grade = label('rGr');
       const selected = usable(byId('next')) ? null :
         mirrorTargets.find(item => item.mineral.name === name && item.grade === grade);
-      if (selected && await polishStone(4)) {
+      const stages = selected?.mineral === emptyMirror ? emptyPolishStages : polishStages;
+      if (selected && await polishStone(stages.length, stages)) {
         const no = readSave().pend?.no;
         if (!Number.isInteger(no)) throw new Error('鏡面になった石を確認できません。');
-        await keepStone(`${name}（${grade}・鏡面）`);
+        const description = grade ? `${name}（${grade}・鏡面）` : `${name}（石の鏡面）`;
+        await keepStone(description);
         const saved = readSave();
-        if (!saved.col?.some(stone => stone.no === no && stone.pol === 4 && !stone.cr)) {
-          throw new Error(`${name}（${grade}・鏡面）が標本棚に入ったことを確認できません。`);
+        if (!saved.col?.some(stone => stone.no === no && isShelfMirror(stone))) {
+          throw new Error(`${description}が標本棚に入ったことを確認できません。`);
         }
         selected.check.checked = false;
         updateDeccanAvailability(saved);
         mirrorCompleted++;
         updateMirrorSelection();
-        display(`${name}（${grade}）の鏡面を飾りました`);
+        display(`${description}を飾りました`);
         await pause(950);
         checkCashMilestone();
         if (!mirrorTargets.length) {
@@ -1317,6 +1415,166 @@ function runGeodeAuto(mode) {
     }
   }
 
+  const yen = amount => `${amount.toLocaleString('ja-JP')}円`;
+
+  function parseCashGoal(text) {
+    const amount = text.normalize('NFKC').replace(/[,\s]/g, '').replace(/円$/, '');
+    const match = amount.match(/^(?:(\d+(?:\.\d{1,8})?)億)?(?:(\d+(?:\.\d{1,4})?)万)?(\d+)?$/);
+    if (!amount || !match) return NaN;
+    const value = Math.round(Number(match[1] || 0) * 1e8) + Math.round(Number(match[2] || 0) * 1e4) + Number(match[3] || 0);
+    return Number.isSafeInteger(value) ? value : NaN;
+  }
+
+  function cashGoalSave() {
+    const save = readSave('ゲームの所持金を確実に読み取れないため停止しました。');
+    if (!Number.isSafeInteger(save.money) || save.money < 0) throw new Error('ゲームの所持金を読み取れません。');
+    return save;
+  }
+
+  function meetsCashGoal(balance, {amount, comparison}) {
+    if (comparison === 'above') return balance >= amount;
+    if (comparison === 'below') return balance <= amount;
+    return balance === amount;
+  }
+
+  function stopAtCashGoal(balance) {
+    if (!meetsCashGoal(balance, cashGoal)) return false;
+    stop(`目標達成｜所持金 ${yen(balance)}`);
+    return true;
+  }
+
+  function exactCashChange(target) {
+    // チワワのMは窓代140〜180円。700円以上の差額は10円刻みなら組み合わせで払える。
+    const mediumFees = [140, 150, 160, 170, 180];
+    const smallFees = [50, 60, 70];
+    const reachable = new Set([0]);
+    for (let remainder = 10; remainder < 700; remainder += 10) {
+      const fees = target + remainder < 4000 ? [...smallFees, ...mediumFees] : mediumFees;
+      if (fees.some(fee => reachable.has(remainder - fee))) reachable.add(remainder);
+    }
+    return remainder => reachable.has(remainder) || (remainder >= 700 && remainder % 10 === 0);
+  }
+
+  function cashGoalShop({money, n}, gap, spending) {
+    const lot = 'chihuahua';
+    if (spending) {
+      if (gap >= 400_000 && money >= 450_000) return {tier: 'K'};
+      if (gap >= 120_000 && money >= 140_000) return {tier: 'D'};
+      if (gap >= 32_000 && money >= 36_000) return {lot, tier: 'G2'};
+      if (gap >= 8_000 && money >= 9_000) return {lot, tier: 'G1'};
+    } else {
+      if (money >= 8_000_000 && gap >= 5_000_000) return {tier: 'K'};
+      if (money >= 250_000 && gap >= 150_000) {
+        return {lot: money >= 1_000_000 && gap >= 500_000 && n >= 50 ? 'wollo' : lot, tier: 'G2'};
+      }
+      if (money >= 65_000 && gap >= 35_000) return {lot, tier: 'G1'};
+    }
+    return {lot};
+  }
+
+  function cashGoalWindow(gap, canPayExactly) {
+    const tags = stones();
+    const choices = shopChoices()
+      .filter(({index, price}) => price > 0 && !windowColor(tags[index]))
+      .map(choice => ({...choice, fee: Math.max(50, Math.round(choice.price * .2 / 10) * 10)}));
+    if (canPayExactly) {
+      return choices.filter(({fee}) => canPayExactly(gap - fee)).sort((a, b) => b.fee - a.fee)[0];
+    }
+    const affordable = choices.filter(({fee}) => fee <= gap + cashGoal.amount);
+    const crossing = affordable.filter(({fee}) => fee >= gap);
+    return crossing.length ? crossing.sort((a, b) => a.fee - b.fee)[0] :
+      affordable.sort((a, b) => b.fee - a.fee)[0];
+  }
+
+  async function refreshCashGoalShop(view) {
+    const flow = byId('flowB');
+    if (usable(flow) && label('flowB') === '台を流す') {
+      await pause(400);
+      const previous = stones();
+      flow.click();
+      await waitFor(() => {
+        const fresh = stones();
+        return fresh.length === view.count && fresh.every(tag => !previous.includes(tag) && !windowColor(tag));
+      }, '台を流して石を入れ替えられませんでした。', 25);
+      return;
+    }
+    const hasOtherLot = document.querySelector('#lots button[data-l]:not(.on):not(.lk)');
+    if (view.category === 'n' && !hasOtherLot) {
+      const big = document.querySelector('#modes button[data-m="big"]');
+      if (!usable(big)) throw new Error('石を入れ替えられる売り場がありません。');
+      big.click();
+      await waitFor(() => currentView()?.category === 'big', '石を入れ替えるための売り場を開けません。', 25);
+      await chooseShop({lot: view.key});
+      return;
+    }
+    await replaceStones(view);
+  }
+
+  async function polishForProfit() {
+    if (!usable(byId('pol'))) return;
+    const amount = label('rVal');
+    const value = /^[¥￥]?[\d,]+\s*円?$/.test(amount) ? priceFrom(amount) : 10_000;
+    const fragility = minerals.find(mineral => mineral.name === label('rName'))?.fragility ?? 1;
+    const steps = bestPolishCount(value, fragility);
+    if (steps) await polishStone(steps);
+  }
+
+  async function runCashGoal() {
+    const {amount, comparison} = cashGoal;
+    const exact = comparison === 'exact';
+    const canPayExactly = exact ? exactCashChange(amount) : null;
+    const initial = cashGoalSave().money;
+    if (exact && (initial - amount) % 10 !== 0) {
+      throw new Error('このモードでは所持金が10円単位で変わります。現在の所持金と同じ一の位の目標額を指定してください。');
+    }
+    const show = (balance, action) => display(`所持金 ${yen(balance)} → ${yen(amount)}｜${action}`);
+    while (running) {
+      const save = cashGoalSave();
+      if (stopAtCashGoal(save.money)) return;
+      const gap = Math.abs(save.money - amount);
+      const spending = comparison === 'below' || (exact && save.money > amount && canPayExactly(gap));
+      const shop = cashGoalShop(save, gap, spending);
+      show(save.money, spending ? '窓代で調整' : '石を割って増やす');
+      const view = await chooseShop(shop);
+      await waitForShop(view, 360);
+      if (cashGoalSave().money !== save.money) continue;
+
+      if (spending) {
+        const payment = cashGoalWindow(gap, canPayExactly);
+        if (!payment) {
+          if (save.money < 50) throw new Error('現在の所持金では窓代を払えません。');
+          await refreshCashGoalShop(view);
+          continue;
+        }
+        await revealWindow(payment, payment.fee);
+        const remaining = cashGoalSave().money;
+        if (remaining !== save.money - payment.fee) throw new Error('支払い後の所持金が予定と違うため停止しました。');
+        if (stopAtCashGoal(remaining)) return;
+        continue;
+      }
+
+      const match = shop.tier === 'K' ? await findWindowStone(empty.color) :
+        shopChoices().filter(({price}) => price > 0 && price <= save.money).sort((a, b) => a.price - b.price)[0];
+      if (!match) {
+        if (save.money < 270) throw new Error('石を買って所持金を増やすための資金が足りません。');
+        await refreshCashGoalShop(view);
+        continue;
+      }
+      await buyAndCrack(match, shop.tier === 'K' ? empty.color : undefined);
+      const projected = cashGoalSave().money + settlementAmount([byId('sell'), byId('next')].find(usable));
+      if (!meetsCashGoal(projected, cashGoal)) {
+        if (shop.tier === 'K') {
+          if (label('rName') === '大聖堂アメジスト' && label('rGr') === 'S') await polishStone(3);
+        } else if (!exact || projected < amount) {
+          await polishForProfit();
+        }
+      }
+      await settleStone();
+      if (stopAtCashGoal(cashGoalSave().money)) return;
+      await waitForShop(view, 360);
+    }
+  }
+
   async function run() {
     checkRare();
     checkBalance();
@@ -1326,6 +1584,7 @@ function runGeodeAuto(mode) {
     if (!canvas || !initialView || stones().length !== initialView.count) {
       throw new Error('売り場で石が並んだ画面から開始してください。');
     }
+    if (cashGoalMode) return runCashGoal();
     const cashRecord = cashForMilestone({includeRecord: true});
     nextCashMilestone = cashMilestones.find(amount => amount > cashRecord) ?? Infinity;
     if (boostMode) return runBoost(initialView);
@@ -1348,12 +1607,8 @@ function runGeodeAuto(mode) {
       display(`${name} ${grade}`.trim());
       if (cathedralMode && name === '大聖堂アメジスト' && grade === 'S') {
         await polishStone(3);
-      } else if (mode === 'xl' && usable(byId('pol'))) {
-        const amount = label('rVal');
-        const value = /^[¥￥]?[\d,]+\s*円?$/.test(amount) ? priceFrom(amount) : 10_000;
-        const fragility = minerals.find(mineral => mineral.name === name)?.fragility ?? 1;
-        const steps = bestPolishCount(value, fragility);
-        if (steps) await polishStone(steps);
+      } else if (mode === 'xl') {
+        await polishForProfit();
       }
       await settleStone();
       await pause(700);
@@ -1381,6 +1636,42 @@ function runGeodeAuto(mode) {
   startButton.style.marginRight = '8px';
   controls.insertBefore(startButton, stopButton);
 
+  if (cashGoalMode) {
+    const fields = document.createElement('div');
+    Object.assign(fields.style, {display: 'grid', gap: '6px', marginBottom: '8px'});
+    const amountLabel = document.createElement('label');
+    const amount = document.createElement('input');
+    amount.type = 'text';
+    amount.placeholder = '例 1億5000万';
+    amount.autocomplete = 'off';
+    amount.style.width = '100%';
+    amount.style.boxSizing = 'border-box';
+    amountLabel.append('目標金額（円）', amount);
+    const comparisonLabel = document.createElement('label');
+    const comparison = document.createElement('select');
+    for (const [value, name] of [['above', '以上'], ['below', '以下'], ['exact', 'ぴったり']]) {
+      comparison.add(new Option(name, value));
+    }
+    comparisonLabel.append('停止条件 ', comparison);
+    fields.append(amountLabel, comparisonLabel);
+    controls.insertBefore(fields, startButton);
+    startButton.textContent = '調整を開始';
+    startButton.disabled = true;
+    amount.oninput = () => {
+      startButton.disabled = !Number.isFinite(parseCashGoal(amount.value));
+    };
+    startButton.onclick = () => {
+      const target = parseCashGoal(amount.value);
+      if (!Number.isFinite(target)) return;
+      cashGoal = {amount: target, comparison: comparison.value};
+      amount.disabled = comparison.disabled = true;
+      startButton.remove();
+      start();
+    };
+    display('目標金額と停止条件を指定');
+    return;
+  }
+
   if (mirrorMode) {
     Object.assign(panel.style, {maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto'});
     const pending = document.createElement('div');
@@ -1398,6 +1689,21 @@ function runGeodeAuto(mode) {
     };
     priorityLabel.append(priorityToggle, ' Sランクを優先');
     controls.insertBefore(priorityLabel, startButton);
+
+    if (!crystalMirrorMode) {
+      const quarryLabel = document.createElement('label');
+      Object.assign(quarryLabel.style, {display: 'block', marginBottom: '8px'});
+      quarryLabel.title = '変更先は抽選。毎回、支払い後に1億2,000万円以上残り、見込み時間が短くなる場合に変更します。';
+      const quarryToggle = document.createElement('input');
+      quarryToggle.type = 'checkbox';
+      quarryToggle.checked = mirrorChangeQuarry;
+      quarryToggle.onchange = () => {
+        mirrorChangeQuarry = quarryToggle.checked;
+        updateMirrorSelection();
+      };
+      quarryLabel.append(quarryToggle, ' 採石場の自動変更（1回2,000万円）');
+      controls.insertBefore(quarryLabel, startButton);
+    }
 
     const settings = document.createElement('details');
     settings.open = true;
@@ -1431,6 +1737,16 @@ function runGeodeAuto(mode) {
       name.scope = 'row';
       name.textContent = mineral.name;
       row.append(name);
+      if (mineral === emptyMirror) {
+        const cell = row.insertCell();
+        cell.colSpan = grades.length;
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        const label = document.createElement('label');
+        label.append(check, ' 石の鏡面');
+        cell.append(label);
+        return [{mineral, grade: '', check}];
+      }
       return grades.map(grade => {
         const check = document.createElement('input');
         check.type = 'checkbox';
@@ -1461,7 +1777,7 @@ function runGeodeAuto(mode) {
       const grouped = new Map();
       for (const {mineral, grade} of mirrorTargets) {
         if (!grouped.has(mineral.name)) grouped.set(mineral.name, []);
-        grouped.get(mineral.name).push(grade);
+        grouped.get(mineral.name).push(grade || '石の鏡面');
       }
       const groups = [...grouped].map(([name, wantedGrades]) => `${name} ${wantedGrades.join('・')}`);
       const progress = document.createElement('strong');
@@ -1594,7 +1910,8 @@ for (const [mode, linkId, buttonId] of [
   ['mirror', '#launch-mirror', '#copy-mirror'],
   ['crystal', '#launch-crystal', '#copy-crystal'],
   ['boost', '#launch-boost', '#copy-boost'],
-  ['cathedral', '#launch-cathedral', '#copy-cathedral']
+  ['cathedral', '#launch-cathedral', '#copy-cathedral'],
+  ['cash-goal', '#launch-cash-goal', '#copy-cash-goal']
 ]) {
   const bookmark = 'javascript:' + encodeURIComponent(`void (${runGeodeAuto.toString()})(${JSON.stringify(mode)});`);
   document.querySelector(linkId).href = bookmark;
