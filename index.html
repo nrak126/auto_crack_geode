@@ -97,7 +97,7 @@
     <h3>大聖堂金策</h3>
     <p>安い石から窓を磨き、「中は石だけ」と表示された石を買って割ります。この表示は購入前の見え方で、割ると鉱物が出る場合があります。Sランクの大聖堂アメジストは3回（粗磨き・中磨き・仕上げ）磨いてから売り、その他の通常石はそのまま売ります。途中でひびが入れば、その時点で売ります。該当する石がなければ、アメジストドームを経由して大聖堂の品ぞろえを入れ替えます。</p>
     <h3>所持金調整</h3>
-    <p>目標額と「以上」「以下」「ぴったり」を選び、その条件を満たすと停止します。増やすときは、石を売った後の残高と、その資金で次に狙える石をもとに、売り場・窓の確認・購入・磨きを選びます。購入代や窓代が残高を超える操作は行いません。外れやひびで次の石を買えなくなることがあります。</p>
+    <p>目標額は円・万円・億円で入力できます。例えば10億円なら「10」と入力し、「億円」を選びます。「以上」「以下」「ぴったり」の条件を満たすと停止します。増やすときは、石を売った後の残高と、その資金で次に狙える石をもとに、売り場・窓の確認・購入・磨きを選びます。購入代や窓代が残高を超える操作は行いません。外れやひびで次の石を買えなくなることがあります。</p>
     <h3>鏡面厳選</h3>
     <p><strong>鏡面</strong>は、石にひびを入れず、粗磨きから4段階目まで磨ききった仕上がりです。鏡面厳選では、欲しい鉱物とランク（S・A・B・C）の組み合わせを複数指定し、その仕上がりの石を標本棚に集めます。</p>
     <p>選択済みの鏡面をすべて揃える見込み時間で、産地・サイズ・窓の色を選びます。優先する窓が見つからなければ、すでに見えた窓の石を割る場合と、すぐ入れ替える場合を比べます。</p>
@@ -1866,32 +1866,71 @@ function runGeodeAuto(mode) {
   if (cashGoalMode) {
     const fields = document.createElement('div');
     Object.assign(fields.style, {display: 'grid', gap: '6px', marginBottom: '8px'});
+    const preferenceKey = 'geode-auto.cash-goal.v1';
     const amountLabel = document.createElement('label');
+    amountLabel.textContent = '目標金額';
+    const row = document.createElement('div');
+    Object.assign(row.style, {display: 'flex', gap: '6px'});
     const amount = document.createElement('input');
+    amount.id = panelId + '-amount';
+    amountLabel.htmlFor = amount.id;
     amount.type = 'text';
-    amount.placeholder = '例 1億5000万';
+    amount.inputMode = 'decimal';
     amount.autocomplete = 'off';
-    amount.style.width = '100%';
-    amount.style.boxSizing = 'border-box';
-    amountLabel.append('目標金額（円）', amount);
+    Object.assign(amount.style, {flex: '1', minWidth: '0', fontSize: '16px'});
+    const unit = document.createElement('select');
+    unit.setAttribute('aria-label', '金額の単位');
+    unit.style.fontSize = '16px';
+    const units = ['円', '万円', '億円'];
+    for (const name of units) unit.add(new Option(name, name));
+    unit.value = '億円';
+    try {
+      const saved = JSON.parse(localStorage.getItem(preferenceKey));
+      if (units.includes(saved?.unit) && typeof saved.amount === 'string') {
+        amount.value = saved.amount;
+        unit.value = saved.unit;
+      }
+    } catch {
+      // 保存できない環境でも手入力は使える。
+    }
+    row.append(amount, unit);
+    const preview = document.createElement('output');
+    preview.setAttribute('aria-live', 'polite');
+    Object.assign(preview.style, {overflowWrap: 'anywhere', fontWeight: 'bold'});
     const comparisonLabel = document.createElement('label');
     const comparison = document.createElement('select');
     for (const [value, name] of [['above', '以上'], ['below', '以下'], ['exact', 'ぴったり']]) {
       comparison.add(new Option(name, value));
     }
     comparisonLabel.append('停止条件 ', comparison);
-    fields.append(amountLabel, comparisonLabel);
+    fields.append(amountLabel, row, preview, comparisonLabel);
     controls.insertBefore(fields, startButton);
     startButton.textContent = '調整を開始';
-    startButton.disabled = true;
-    amount.oninput = () => {
-      startButton.disabled = !Number.isFinite(parseCashGoal(amount.value));
-    };
+    function updateAmount() {
+      const raw = amount.value.normalize('NFKC').trim();
+      const explicit = /[億万円]/.test(raw);
+      unit.disabled = explicit;
+      amount.placeholder = unit.value === '円' ? '例 1500' : '例 1.5';
+      const target = parseCashGoal(explicit ? raw : raw + unit.value);
+      const valid = Number.isSafeInteger(target);
+      startButton.disabled = !valid;
+      preview.textContent = !raw ? '' : valid ? yen(target) : '1円単位で金額を入力してください';
+      if (valid) {
+        try {
+          localStorage.setItem(preferenceKey, JSON.stringify({amount: amount.value, unit: unit.value}));
+        } catch {
+          // 保存に失敗しても調整は開始できる。
+        }
+      }
+      return target;
+    }
+    amount.oninput = unit.onchange = updateAmount;
+    updateAmount();
     startButton.onclick = () => {
-      const target = parseCashGoal(amount.value);
-      if (!Number.isFinite(target)) return;
+      const target = updateAmount();
+      if (!Number.isSafeInteger(target)) return;
       cashGoal = {amount: target, comparison: comparison.value};
-      amount.disabled = comparison.disabled = true;
+      amount.disabled = unit.disabled = comparison.disabled = true;
       startButton.remove();
       start();
     };
