@@ -97,6 +97,7 @@
     <h3>大聖堂金策</h3>
     <p>安い石から窓を磨き、「中は石だけ」と表示された石を買って割ります。この表示は購入前の見え方で、割ると鉱物が出る場合があります。Sランクの大聖堂アメジストは3回（粗磨き・中磨き・仕上げ）磨いてから売り、その他の通常石はそのまま売ります。途中でひびが入れば、その時点で売ります。該当する石がなければ、アメジストドームを経由して大聖堂の品ぞろえを入れ替えます。</p>
     <h3>所持金調整</h3>
+    <p>停止条件で「目標なし」を選ぶと、金額を入力せずに金策を続けられます。手動停止のほか、超レアや特別な復活石の発見時、未到達の節目に届く売却の直前に停止します。</p>
     <p>目標額は円・万円・億円で入力できます。例えば10億円なら「10」と入力し、「億円」を選びます。「以上」「以下」「ぴったり」の条件を満たすと停止します。増やすときは、石を売った後の残高と、その資金で次に狙える石をもとに、売り場・窓の確認・購入・磨きを選びます。購入代や窓代が残高を超える操作は行いません。外れやひびで次の石を買えなくなることがあります。</p>
     <h3>鏡面厳選</h3>
     <p><strong>鏡面</strong>は、石にひびを入れず、粗磨きから4段階目まで磨ききった仕上がりです。鏡面厳選では、欲しい鉱物とランク（S・A・B・C）の組み合わせを複数指定し、その仕上がりの石を標本棚に集めます。</p>
@@ -120,7 +121,7 @@
       <li>特大金策と大聖堂金策はブックマークを押すとすぐに始まります。所持金調整と厳選は、ゲーム右下のパネルで条件を選び、開始ボタンを押します。必要な売り場には自動で移動します。</li>
       <li>起動時や実行中に「入れ子の原石」の案内が出たら「あとで」で閉じます。起動時や売り場への復帰時に「今日の石」の画面が開いていたら、石が並ぶ売り場に戻ります。</li>
       <li>どのモードでも、超レアや復活した特別な石が出たら、その画面で停止します。</li>
-      <li>特大金策・大聖堂金策・厳選では、売却すると未到達の節目（1〜10億円の各1億円、15億円）に届くときは、石を結果画面に残して停止します。手動で売り、到達演出が出たら「つづける」で売り場に戻って再開してください。ゲームに記録された到達済みの節目は飛ばします。</li>
+      <li>特大金策・大聖堂金策・所持金調整の「目標なし」・厳選では、売却すると未到達の節目（1〜10億円の各1億円、15億円）に届くときは、石を結果画面に残して停止します。手動で売り、到達演出が出たら「つづける」で売り場に戻って再開してください。ゲームに記録された到達済みの節目は飛ばします。</li>
       <li>すべての厳選モード（鏡面厳選・晶洞の鏡面厳選・超レア厳選）は、所持金が1億円未満の場合や、次の購入・窓磨きの支払いで1億円未満になる場合に停止します。</li>
       <li>通常は石の長い軸を横にしてから割ります。石の向きが確変の条件に含まれるときは、発動に必要な向きを優先します。</li>
       <li>右下の矢印でパネルを折りたたんでも、自動操作は続きます。ゲームのタブが非表示になると一時停止し、表示を戻すと再開します。</li>
@@ -1494,6 +1495,7 @@ function runGeodeAuto(mode) {
   }
 
   function meetsCashGoal(balance, {amount, comparison}) {
+    if (comparison === 'unlimited') return false;
     if (comparison === 'above') return balance >= amount;
     if (comparison === 'below') return balance <= amount;
     return balance === amount;
@@ -1761,7 +1763,8 @@ function runGeodeAuto(mode) {
     if (exact && (initial - amount) % 10 !== 0) {
       throw new Error('このモードでは所持金が10円単位で変わります。現在の所持金と同じ一の位の目標額を指定してください。');
     }
-    const show = (balance, action) => display(`所持金 ${yen(balance)} → ${yen(amount)}｜${action}`);
+    const destination = comparison === 'unlimited' ? '目標なし' : '→ ' + yen(amount);
+    const show = (balance, action) => display(`所持金 ${yen(balance)} ${destination}｜${action}`);
     while (running) {
       const save = cashGoalSave();
       if (stopAtCashGoal(save.money)) return;
@@ -1811,9 +1814,10 @@ function runGeodeAuto(mode) {
     if (!canvas || !initialView || stones().length !== initialView.count) {
       throw new Error('売り場で石が並んだ画面から開始してください。');
     }
-    if (cashGoalMode) return runCashGoal();
+    if (cashGoalMode && cashGoal.comparison !== 'unlimited') return runCashGoal();
     const cashRecord = cashForMilestone({includeRecord: true});
     nextCashMilestone = cashMilestones.find(amount => amount > cashRecord) ?? Infinity;
+    if (cashGoalMode) return runCashGoal();
     if (boostMode) return runBoost(initialView);
     if (mirrorMode) return runMirror();
     const targetColor = cathedralMode ? empty.color : '';
@@ -1899,14 +1903,21 @@ function runGeodeAuto(mode) {
     Object.assign(preview.style, {overflowWrap: 'anywhere', fontWeight: 'bold'});
     const comparisonLabel = document.createElement('label');
     const comparison = document.createElement('select');
-    for (const [value, name] of [['above', '以上'], ['below', '以下'], ['exact', 'ぴったり']]) {
+    for (const [value, name] of [['above', '以上'], ['below', '以下'], ['exact', 'ぴったり'], ['unlimited', '目標なし']]) {
       comparison.add(new Option(name, value));
     }
     comparisonLabel.append('停止条件 ', comparison);
-    fields.append(amountLabel, row, preview, comparisonLabel);
+    fields.append(comparisonLabel, amountLabel, row, preview);
     controls.insertBefore(fields, startButton);
-    startButton.textContent = '調整を開始';
     function updateAmount() {
+      const unlimited = comparison.value === 'unlimited';
+      amountLabel.hidden = preview.hidden = unlimited;
+      row.style.display = unlimited ? 'none' : 'flex';
+      startButton.textContent = unlimited ? '金策を開始' : '調整を開始';
+      if (unlimited) {
+        startButton.disabled = false;
+        return Infinity;
+      }
       const raw = amount.value.normalize('NFKC').trim();
       const explicit = /[億万円]/.test(raw);
       unit.disabled = explicit;
@@ -1924,17 +1935,17 @@ function runGeodeAuto(mode) {
       }
       return target;
     }
-    amount.oninput = unit.onchange = updateAmount;
+    amount.oninput = unit.onchange = comparison.onchange = updateAmount;
     updateAmount();
     startButton.onclick = () => {
       const target = updateAmount();
-      if (!Number.isSafeInteger(target)) return;
+      if (comparison.value !== 'unlimited' && !Number.isSafeInteger(target)) return;
       cashGoal = {amount: target, comparison: comparison.value};
       amount.disabled = unit.disabled = comparison.disabled = true;
       startButton.remove();
       start();
     };
-    display('目標金額と停止条件を指定');
+    display('停止条件を選択');
     return;
   }
 
