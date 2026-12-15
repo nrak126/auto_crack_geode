@@ -32,8 +32,6 @@
   <div class="mode-group">
     <strong id="money-modes">金策</strong>
     <nav class="modes" aria-labelledby="money-modes">
-      <a id="launch" draggable="true">💎 特大金策</a>
-      <a id="launch-cathedral" draggable="true">💎 大聖堂金策</a>
       <a id="launch-cash-goal" draggable="true">💎 所持金調整</a>
     </nav>
   </div>
@@ -74,8 +72,6 @@
       <div class="mode-group">
         <strong id="money-copies">金策</strong>
         <div class="modes" role="group" aria-labelledby="money-copies">
-          <button id="copy" type="button">特大金策をコピー</button>
-          <button id="copy-cathedral" type="button">大聖堂金策をコピー</button>
           <button id="copy-cash-goal" type="button">所持金調整をコピー</button>
         </div>
       </div>
@@ -92,10 +88,6 @@
   </section>
   <section aria-labelledby="mode-guide-title">
     <h2 id="mode-guide-title">モード別の説明</h2>
-    <h3>特大金策</h3>
-    <p>売り場で一番安い特大を割って売ります。石の種類と売値に応じて、磨かずに売る場合も含めて0〜4回を比較します。ひびが入る確率とそのときの売値も考慮し、平均の売値が最も高くなる回数を選びます。途中でひびが入れば、その時点で売ります。</p>
-    <h3>大聖堂金策</h3>
-    <p>安い石から窓を磨き、「中は石だけ」と表示された石を買って割ります。この表示は購入前の見え方で、割ると鉱物が出る場合があります。Sランクの大聖堂アメジストは3回（粗磨き・中磨き・仕上げ）磨いてから売り、その他の通常石はそのまま売ります。途中でひびが入れば、その時点で売ります。該当する石がなければ、アメジストドームを経由して大聖堂の品ぞろえを入れ替えます。</p>
     <h3>所持金調整</h3>
     <p>停止条件で「目標なし」を選ぶと、金額を入力せずに金策を続けられます。手動停止のほか、超レアや特別な復活石の発見時、未到達の節目に届く売却の直前に停止します。</p>
     <p>目標額は円・万円・億円で入力できます。例えば10億円なら「10」と入力し、「億円」を選びます。「以上」「以下」「ぴったり」の条件を満たすと停止します。増やすときは、石を売った後の残高と、その資金で次に狙える石をもとに、売り場・窓の確認・購入・磨きを選びます。購入代や窓代が残高を超える操作は行いません。外れやひびで次の石を買えなくなることがあります。</p>
@@ -118,10 +110,10 @@
   <section aria-labelledby="common-guide-title">
     <h2 id="common-guide-title">共通の操作と停止条件</h2>
     <ul>
-      <li>特大金策と大聖堂金策はブックマークを押すとすぐに始まります。所持金調整と厳選は、ゲーム右下のパネルで条件を選び、開始ボタンを押します。必要な売り場には自動で移動します。</li>
+      <li>ブックマークを押したら、ゲーム右下のパネルで条件を選び、開始ボタンを押します。必要な売り場には自動で移動します。</li>
       <li>起動時や実行中に「入れ子の原石」の案内が出たら「あとで」で閉じます。起動時や売り場への復帰時に「今日の石」の画面が開いていたら、石が並ぶ売り場に戻ります。</li>
       <li>どのモードでも、超レアや復活した特別な石が出たら、その画面で停止します。</li>
-      <li>特大金策・大聖堂金策・所持金調整の「目標なし」・厳選では、売却すると未到達の節目（1〜10億円の各1億円、15億円）に届くときは、石を結果画面に残して停止します。手動で売り、到達演出が出たら「つづける」で売り場に戻って再開してください。ゲームに記録された到達済みの節目は飛ばします。</li>
+      <li>所持金調整の「目標なし」と各厳選モードでは、売却すると未到達の節目（1〜10億円の各1億円、15億円）に届くときは、石を結果画面に残して停止します。手動で売り、到達演出が出たら「つづける」で売り場に戻って再開してください。ゲームに記録された到達済みの節目は飛ばします。</li>
       <li>すべての厳選モード（鏡面厳選・晶洞の鏡面厳選・超レア厳選）は、所持金が1億円未満の場合や、次の購入・窓磨きの支払いで1億円未満になる場合に停止します。</li>
       <li>通常は石の長い軸を横にしてから割ります。石の向きが確変の条件に含まれるときは、発動に必要な向きを優先します。</li>
       <li>右下の矢印でパネルを折りたたんでも、自動操作は続きます。ゲームのタブが非表示になると一時停止し、表示を戻すと再開します。</li>
@@ -152,7 +144,6 @@ function runGeodeAuto(mode) {
   const crystalMirrorMode = mode === 'crystal';
   const mirrorMode = mode === 'mirror' || crystalMirrorMode;
   const boostMode = mode === 'boost';
-  const cathedralMode = mode === 'cathedral';
   const cashGoalMode = mode === 'cash-goal';
   const cashFloor = 100_000_000;
   const cashMilestoneStep = 100_000_000;
@@ -310,7 +301,7 @@ function runGeodeAuto(mode) {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px'
   });
   const heading = document.createElement('strong');
-  heading.textContent = {mirror: '鏡面厳選', crystal: '晶洞の鏡面厳選', boost: '超レア厳選', cathedral: '大聖堂金策', xl: '特大金策', 'cash-goal': '所持金調整'}[mode];
+  heading.textContent = {mirror: '鏡面厳選', crystal: '晶洞の鏡面厳選', boost: '超レア厳選', 'cash-goal': '所持金調整'}[mode];
   const compactStatus = document.createElement('span');
   compactStatus.hidden = true;
   Object.assign(compactStatus.style, {fontSize: '12px', color: '#e7c790', whiteSpace: 'nowrap'});
@@ -340,7 +331,7 @@ function runGeodeAuto(mode) {
   status.style.margin = '6px 0';
   const stopButton = document.createElement('button');
   stopButton.type = 'button';
-  stopButton.textContent = cathedralMode ? '停止' : '閉じる';
+  stopButton.textContent = '閉じる';
   Object.assign(stopButton.style, {padding: '4px 10px', color: '#21190e', background: '#e7c790'});
   header.append(heading, compactStatus, minimizeButton);
   controls.append(status, stopButton);
@@ -406,10 +397,10 @@ function runGeodeAuto(mode) {
 
   function checkBalance(cost = 0) {
     if (!Number.isSafeInteger(cost) || cost < 0) throw new Error('支払い額を確認できません。');
-    if (cashGoalMode || (cost > 0 && !mirrorMode && !boostMode)) {
+    if (cashGoalMode) {
       if (cost > cashGoalSave().money) throw new Error('支払いで所持金が0円未満になるため停止しました。');
+      return;
     }
-    if (!mirrorMode && !boostMode) return;
     const balance = Math.min(priceFrom(label('money')), cashCeiling);
     if (!Number.isFinite(balance) || !Number.isFinite(cost)) {
       throw new Error('所持金または支払い額を読み取れません。');
@@ -1745,10 +1736,10 @@ function runGeodeAuto(mode) {
       const save = cashGoalSave();
       const stone = save.pend;
       if (!stone || stone.type === 'none') return;
-      if (goal && meetsCashGoal(save.money + value, goal)) return;
-      if (goal?.comparison === 'exact' && save.money + value >= goal.amount) return;
-      const evaluate = goal && nextCashValue(save, goal, save.n);
-      const saleValue = goal ? amount => evaluate(save.money + amount) : undefined;
+      if (meetsCashGoal(save.money + value, goal)) return;
+      if (goal.comparison === 'exact' && save.money + value >= goal.amount) return;
+      const evaluate = nextCashValue(save, goal, save.n);
+      const saleValue = amount => evaluate(save.money + amount);
       const stage = stone.pol || 0;
       if (!bestPolish(value, profitFragility(stone.type), stage, saleValue).steps) return;
       if (!await polishStone(1, polishStages, stage)) return;
@@ -1820,30 +1811,6 @@ function runGeodeAuto(mode) {
     if (cashGoalMode) return runCashGoal();
     if (boostMode) return runBoost(initialView);
     if (mirrorMode) return runMirror();
-    const targetColor = cathedralMode ? empty.color : '';
-    const view = await chooseShop({tier: cathedralMode ? 'K' : 'G2'});
-    while (running) {
-      checkBalance();
-      display(targetColor ? `${targetColor}を探しています` : '次の特大を選んでいます');
-      await waitForShop(view);
-      const match = cathedralMode ? await findWindowStone(targetColor) : cheapestShopStone();
-      if (!match) {
-        display('指定色がないため石を入れ替えます');
-        await replaceStones(view);
-        continue;
-      }
-      await buyAndCrack(match, targetColor);
-      const name = label('rName');
-      const grade = label('rGr');
-      display(`${name} ${grade}`.trim());
-      if (cathedralMode && name === '大聖堂アメジスト' && grade === 'S') {
-        await polishStone(3);
-      } else if (mode === 'xl') {
-        await polishForProfit();
-      }
-      await settleStone();
-      await pause(700);
-    }
   }
 
   function start() {
@@ -1854,11 +1821,6 @@ function runGeodeAuto(mode) {
     document.addEventListener('keydown', manualStop, true);
     document.addEventListener('pointerdown', manualStop, true);
     run().catch(error => { if (error !== stopSignal) stop(error.message); });
-  }
-
-  if (cathedralMode || mode === 'xl') {
-    start();
-    return;
   }
 
   stopButton.onclick = () => panel.remove();
@@ -2186,12 +2148,10 @@ if (globalThis.matchMedia?.('(pointer: coarse)').matches) showUsage(usageTabs[1]
 
 const bookmarkField = document.querySelector('#bookmark');
 for (const [mode, linkId, buttonId] of [
-  ['xl', '#launch', '#copy'],
+  ['cash-goal', '#launch-cash-goal', '#copy-cash-goal'],
   ['mirror', '#launch-mirror', '#copy-mirror'],
   ['crystal', '#launch-crystal', '#copy-crystal'],
   ['boost', '#launch-boost', '#copy-boost'],
-  ['cathedral', '#launch-cathedral', '#copy-cathedral'],
-  ['cash-goal', '#launch-cash-goal', '#copy-cash-goal']
 ]) {
   const bookmark = 'javascript:' + encodeURIComponent(`void (${runGeodeAuto.toString()})(${JSON.stringify(mode)});`);
   document.querySelector(linkId).href = bookmark;
