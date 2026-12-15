@@ -105,6 +105,7 @@
     <p>「中身なし」は、いつもの石を5段階磨いた「石の鏡面」を産地別に集めます。「棚から未所持を選ぶ」では、図鑑に石の鏡面の記録がある産地も対象から外します。「採石場の自動変更」を有効にすると、支払い後も1億2,000万円以上残り、平均で収集が早まるときに、1回2,000万円で変更します。変更するたびに、次の変更で収集が早まるか再判定します。</p>
     <p>「Sランクを優先」を有効にすると、選んだSランクの鏡面が早く揃う見込みの売り場とサイズを選び、狙いの鉱物が出やすい窓から探します。窓で中身の手がかりを見て、ランクは割ったあとに確認します。</p>
     <p>優先する窓が見つからなければ、同じ売り場ですでに確認した窓から、選んだA・B・Cランクの対象が十分狙える石も割ります。割った結果が選んだ鉱物とランクの組み合わせなら、鏡面を目指して磨きます。指定したSランクが揃ったら、残りの対象を基準に探します。</p>
+    <p>復活石はSランクの鏡面を狙えます。鏡面厳選では「いつもの石」の「中は石だけ」から針ニッケル鉱入り水晶とカコクセナイト入りアメジストを、晶洞の鏡面厳選では大聖堂の紫の窓からアメジスト鍾乳石を探します。</p>
     <p>「棚から未所持を選ぶ」は、解放済みで指定できる組み合わせのうち、そのランクの鏡面が標本棚にないものを選びます。対象は実行中に変更できます。鏡面を棚に飾った組み合わせは対象から外れ、残りがそろうと停止します。対象外の通常石や、磨きの途中でひびが入った石は売ります。</p>
     <h3>晶洞の鏡面厳選</h3>
     <p>アメジストドームと大聖堂で出る鉱物の鏡面を集めます。売り場・鉱物・ランクの組み合わせを区別するので、同じ鉱物・ランクでも、ドームと大聖堂の標本をそれぞれ狙えます。窓の選び方は鏡面厳選と共通で、優先する窓がなければ、割る場合と入れ替える場合の見込み時間を比べます。</p>
@@ -229,6 +230,12 @@ function runGeodeAuto(mode) {
     return {...base, primary, type: `${primary}_${secondary}`, name: `${base.name}と${partner.name}`};
   });
   const mirrorMinerals = [...minerals, ...deccanMinerals, ...deccanCoexisting];
+  const revivalMinerals = [
+    {type: 'qz7a', name: '針ニッケル鉱入り水晶', color: empty.color, fragility: 1, revival: true},
+    {type: 'qz7b', name: 'カコクセナイト入りアメジスト', color: empty.color, fragility: 1, revival: true, expanded: true},
+    {type: 'qz7d', name: 'アメジスト鍾乳石', color: purple, fragility: 1, revival: true, tier: 'K'}
+  ];
+  const revivalGradeRates = [1, 0, 0, 0];
   const deccanCoexistenceRate = .22;
   // ゲームの基礎出現重みと、いつもの石の平均空洞率。
   const mirrorLots = [
@@ -726,7 +733,7 @@ function runGeodeAuto(mode) {
     return shopChoices().sort((first, second) => first.price - second.price)[0];
   }
 
-  async function buyAndCrack({index, price}, color, recipeOrientation = false) {
+  async function buyAndCrack({index, price}, color, recipeOrientation = false, allowSelectedRevival = false) {
     await selectStone(index, price);
     if (!usable(byId('buy'))) throw new Error('次の石を買う資金が足りません。');
     if (color && windowColor(stones()[index]) !== color) {
@@ -748,7 +755,10 @@ function runGeodeAuto(mode) {
     } catch {
       // 画面の操作はセーブ情報がなくても続けられる。
     }
-    if (result?.bkd && result.bk === result.type && /^qz7[a-d]$/.test(result.type)) {
+    if (result?.bkd && result.bk === result.type && /^qz7[a-d]$/.test(result.type) &&
+        !(allowSelectedRevival && mirrorTargets.some(({mineral, grade}) =>
+          mineral.revival && mineral.type === result.type && grade === result.grade &&
+          (!mineral.tier || mineral.tier === result.cls)))) {
       stop(`特別な石を発見 ${label('rName')}`);
       throw stopSignal;
     }
@@ -1022,9 +1032,16 @@ function runGeodeAuto(mode) {
       }
     });
     const emptyTargets = targets.get(`${shop.lot}:${emptyMirror.type}`);
-    if (!size.title && emptyTargets) {
-      addMirrorWindow(windows, emptyMirror.color, (1 - hollow) * .8,
-        emptyTargets, [], polish.get(emptyMirror.type));
+    if (!size.title) {
+      const emptyChance = (1 - hollow) * .8;
+      let ordinaryChance = emptyChance;
+      for (const mineral of revivalMinerals.filter(item => !item.tier && mirrorTargetUnlocked(item, save))) {
+        const chance = emptyChance * size.rare / 5000;
+        ordinaryChance -= chance;
+        addMirrorWindow(windows, emptyMirror.color, chance, targets.get(mineral.type),
+          revivalGradeRates, polish.get(mineral.type));
+      }
+      addMirrorWindow(windows, emptyMirror.color, ordinaryChance, emptyTargets, [], polish.get(emptyMirror.type));
     }
     return windows;
   }
@@ -1050,7 +1067,14 @@ function runGeodeAuto(mode) {
       const gradeTargets = targets.get(`${size.key}:${mineral.type}`);
       const typeRate = crystalTypeRates[mineral.type];
       const effort = polish.get(mineral.type);
-      addMirrorWindow(windows, mineral.color, typeRate * filled, gradeTargets, gradeRates, effort);
+      const chance = typeRate * filled;
+      const stalactite = revivalMinerals.find(item => item.tier === size.key && item.color === mineral.color);
+      const revivalChance = stalactite ? chance / 300 : 0;
+      addMirrorWindow(windows, mineral.color, chance - revivalChance, gradeTargets, gradeRates, effort);
+      if (stalactite) {
+        addMirrorWindow(windows, mineral.color, revivalChance, targets.get(mirrorTargetKey(stalactite)),
+          revivalGradeRates, polish.get(stalactite.type));
+      }
 
       // 大聖堂の最上判定は空の窓。復活した場合は大聖堂アメジストSに変わる。
       if (size.key === 'K' && mineral.type === 'amethyst') {
@@ -1077,7 +1101,7 @@ function runGeodeAuto(mode) {
       targets.get(key).set(grade, index);
     });
     const gradesBySize = {normal: mirrorGradeRates(false), big: mirrorGradeRates(true)};
-    const polish = new Map([...mirrorMinerals, emptyMirror].map(mineral => {
+    const polish = new Map([...mirrorMinerals, ...revivalMinerals, emptyMirror].map(mineral => {
       let success = 1;
       let steps = 0;
       const isEmpty = mineral === emptyMirror;
@@ -1409,7 +1433,7 @@ function runGeodeAuto(mode) {
         await replaceStones(view);
         continue;
       }
-      await buyAndCrack(match, match.color);
+      await buyAndCrack(match, match.color, false, true);
 
       const name = label('rName');
       const grade = label('rGr');
@@ -1418,7 +1442,8 @@ function runGeodeAuto(mode) {
       const selected = ordinaryEmpty ? mirrorTargets.find(({mineral}) =>
         mineral.type === emptyMirror.type && mineral.lot === stone.lot) :
         usable(byId('next')) ? null : mirrorTargets.find(({mineral, grade: wantedGrade}) =>
-          mineral.type !== emptyMirror.type && mineral.name === name && wantedGrade === grade);
+          mineral.type !== emptyMirror.type && wantedGrade === grade &&
+          (mineral.revival ? mineral.type === stone?.type : mineral.name === name));
       const stages = ordinaryEmpty ? emptyPolishStages : polishStages;
       if (selected && await polishStone(stages.length, stages)) {
         const no = readSave().pend?.no;
@@ -1757,7 +1782,10 @@ function runGeodeAuto(mode) {
       header.append(cell);
     }
     const body = table.createTBody();
-    const choices = (crystalMirrorMode ? crystalMinerals : [...mirrorMinerals, ...emptyMirrorTargets]).flatMap(mineral => {
+    const choices = [
+      ...(crystalMirrorMode ? crystalMinerals : [...mirrorMinerals, ...emptyMirrorTargets]),
+      ...revivalMinerals.filter(mineral => Boolean(mineral.tier) === crystalMirrorMode)
+    ].flatMap(mineral => {
       if (mineral === deccanMinerals[0] || mineral === deccanCoexisting[0]) {
         const heading = document.createElement('th');
         heading.colSpan = grades.length + 1;
@@ -1783,10 +1811,10 @@ function runGeodeAuto(mode) {
         const check = document.createElement('input');
         check.type = 'checkbox';
         check.setAttribute('aria-label', `${mineral.name} ${grade}`);
-        if (mineral.tier === 'K' && mineral.type !== 'amethyst' && grade === 'S') {
+        if (mineral.revival ? grade !== 'S' : mineral.tier === 'K' && mineral.type !== 'amethyst' && grade === 'S') {
           const unavailable = row.insertCell();
           unavailable.textContent = '—';
-          unavailable.title = '通常の大聖堂からSが出るのはアメジストです';
+          unavailable.title = mineral.revival ? '復活石はSランクで出現します' : '通常の大聖堂からSが出るのはアメジストです';
           return null;
         }
         row.insertCell().append(check);
