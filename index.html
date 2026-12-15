@@ -978,7 +978,7 @@ function runGeodeAuto(mode) {
   }
 
   function mirrorTargetKey(mineral) {
-    const prefix = mineral.lot || mineral.tier;
+    const prefix = mineral.type === emptyMirror.type ? mineral.lot : mineral.tier;
     return prefix ? `${prefix}:${mineral.type}` : mineral.type;
   }
 
@@ -1819,7 +1819,7 @@ function runGeodeAuto(mode) {
       pending.replaceChildren(progress, names);
       updateCompactStatus();
     };
-    const gatedChoices = choices.filter(({mineral}) => mineral.deccan || mineral.lot);
+    const gatedChoices = choices.filter(({mineral}) => mineral.deccan || mineral.type === emptyMirror.type);
     updateDeccanAvailability = save => {
       for (const {mineral, check} of gatedChoices) {
         check.disabled = !mirrorTargetUnlocked(mineral, save || {});
