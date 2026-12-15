@@ -97,7 +97,7 @@
     <h3>大聖堂金策</h3>
     <p>安い石から窓を磨き、「中は石だけ」と表示された石を買って割ります。この表示は購入前の見え方で、割ると鉱物が出る場合があります。Sランクの大聖堂アメジストは3回（粗磨き・中磨き・仕上げ）磨いてから売り、その他の通常石はそのまま売ります。途中でひびが入れば、その時点で売ります。該当する石がなければ、アメジストドームを経由して大聖堂の品ぞろえを入れ替えます。</p>
     <h3>所持金調整</h3>
-    <p>目標額と「以上」「以下」「ぴったり」を選び、その条件を満たすと停止します。増やすときは、仕入れ値・窓代・磨いた後の売値から期待収支を概算して売り場と石を選びます。石によっては売却後に所持金が減ります。購入や窓代の支払いで残高が0円未満になる場合は、操作前に停止します。</p>
+    <p>目標額と「以上」「以下」「ぴったり」を選び、その条件を満たすと停止します。増やすときは、仕入れ値・窓代・磨いた後の売値から期待収支を概算して売り場と石を選びます。石を買うときは次の石のために330円を残し、所持金4,000円未満ではチワワの小石を優先します。安全に買える石がなくなると停止します。石によっては売却後に所持金が減ります。購入や窓代の支払いで残高が0円未満になる場合は、操作前に停止します。</p>
     <h3>鏡面厳選</h3>
     <p><strong>鏡面</strong>は、石にひびを入れず、粗磨きから4段階目まで磨ききった仕上がりです。鏡面厳選では、欲しい鉱物とランク（S・A・B・C）の組み合わせを複数指定し、その仕上がりの石を標本棚に集めます。</p>
     <p>選択済みの鏡面をすべて揃える見込み時間で、産地・サイズ・窓の色を選びます。優先する窓が見つからなければ、すでに見えた窓の石を割る場合と、すぐ入れ替える場合を比べます。</p>
@@ -738,13 +738,13 @@ function runGeodeAuto(mode) {
     return shopChoices().sort((first, second) => first.price - second.price)[0];
   }
 
-  async function buyAndCrack({index, price}, color, recipeOrientation = false, allowSelectedRevival = false) {
+  async function buyAndCrack({index, price, floor = 0}, color, recipeOrientation = false, allowSelectedRevival = false) {
     await selectStone(index, price);
     if (!usable(byId('buy'))) throw new Error('次の石を買う資金が足りません。');
     if (color && windowColor(stones()[index]) !== color) {
       throw new Error('購入前に窓の色を再確認できません。');
     }
-    checkBalance(price);
+    checkBalance(price + floor);
     byId('buy').click();
     await waitFor(() => stones().length === 0, '購入後にチェーン台へ移れません。', 30);
     await pause(recipeOrientation ? 950 : 350);
@@ -1590,10 +1590,34 @@ function runGeodeAuto(mode) {
       {net: direct, direct, fee, colors, probe: false};
   }
 
+  // チワワの小石は270〜330円。購入と窓代を合わせても次の1個分を残す。
+  const starterStoneReserve = 330;
+  const smallStone = {key: 'S', price: 300, rare: 1};
+
+  function profitBudget(money) {
+    // 4,000円でチワワの最小サイズが切り替わる。最小サイズの最高値までは許容する。
+    const limit = Math.max(money < 4000 ? starterStoneReserve : 880, Math.floor(money / 10));
+    return Math.max(0, Math.min(money - starterStoneReserve, limit));
+  }
+
+  function normalProfitSizes(place, money) {
+    const relative = money / place.price;
+    const normal = mirrorSizes.filter(size => !size.title);
+    if (relative >= 4000) return normal;
+    const sizes = relative >= 1500 ? [smallStone, ...normal.slice(0, 2)] : [smallStone, smallStone, normal[0]];
+    return sizes.map((size, index) => ({...size, share: normal[index].share}));
+  }
+
   function cashProfitShop(save, gap) {
+    const budget = profitBudget(save.money);
+    const starter = mirrorLots[0];
+    if (budget < 270) throw new Error('次の石のために330円を残せる購入候補がないため停止しました。');
+    if (save.money < 4000) {
+      return {lot: starter.lot, place: starter, bySize: normalProfitSizes(starter, save.money)};
+    }
     const plans = [];
     for (const place of mirrorLots.filter(place => mirrorLotUnlocked(place, save))) {
-      for (const bySize of [mirrorSizes.filter(size => !size.title), ...mirrorSizes.filter(size => size.title).map(size => [size])]) {
+      for (const bySize of [normalProfitSizes(place, save.money), ...mirrorSizes.filter(size => size.title).map(size => [size])]) {
         plans.push({lot: place.lot, tier: bySize[0].title ? bySize[0].key : null, place, bySize});
       }
     }
@@ -1602,41 +1626,48 @@ function runGeodeAuto(mode) {
     for (const plan of plans) {
       const estimate = plan.bySize.reduce((score, size) => {
         const nominal = size.price * plan.place.price;
-        if (nominal > save.money) return score;
+        if (nominal > budget) return score;
         const options = profitOptions(profitOutcomes(plan.place, size, save), nominal, nominal, gap,
-          nominal * 1.2 <= save.money);
+          nominal * 1.2 <= budget);
         return score + (size.share || 1) * options.net;
       }, 0);
-      if (plan.bySize[0].price * plan.place.price <= save.money && (!best || estimate > best.estimate)) {
+      if (plan.bySize[0].price * plan.place.price <= budget && (!best || estimate > best.estimate)) {
         best = {...plan, estimate};
       }
     }
-    const place = mirrorLots[0];
-    return best || {lot: place.lot, place, bySize: [{key: 'S', price: 300, rare: 1}]};
+    return best || {lot: starter.lot, place: starter, bySize: normalProfitSizes(starter, save.money)};
   }
 
   async function cashProfitStone(shop, save, gap) {
     const discarded = new Set();
+    const floor = save.money - profitBudget(save.money);
     while (true) {
       const money = cashGoalSave().money;
-      const candidates = shopChoices().filter(({index, price}) => price <= money && !discarded.has(index))
+      const available = money - floor;
+      const candidates = shopChoices().filter(({index, price}) => price <= available && !discarded.has(index))
         .flatMap(choice => {
           const {price, index} = choice;
           if (!price) return [{...choice, net: gap, probe: false}];
-          const size = shop.bySize.length === 1 ? shop.bySize[0] : price / shop.place.price < 500
-            ? {key: 'S', price: 300, rare: 1}
-            : mirrorSizeForPrice(shop.bySize.map(size => ({size})), price / shop.place.price).size;
+          const size = shop.bySize.length === 1 ? shop.bySize[0] : mirrorSizeForPrice(shop.bySize.map(size => ({size})), price / shop.place.price).size;
           const known = windowColor(stones()[index]);
-          const options = profitOptions(profitOutcomes(shop.place, size, save), price,
-            size.title ? price : size.price * shop.place.price, gap,
-            price + Math.max(50, Math.round(price * .2 / 10) * 10) <= money, known);
+          const outcomes = profitOutcomes(shop.place, size, save);
+          const nominal = size.title ? price : size.price * shop.place.price;
+          const allowWindow = price + Math.max(50, Math.round(price * .2 / 10) * 10) <= available;
+          let options = profitOptions(outcomes, price, nominal, gap, allowWindow, known);
+          // 差額が小さい場合も、利益を目標額で切り捨てたために全候補を見送り続けない。
+          if (options && options.net <= 0 && gap < price) {
+            options = profitOptions(outcomes, price, nominal, Infinity, allowWindow, known);
+          }
           return options ? [{...choice, ...options}] : [];
-        }).sort((a, b) => b.net - a.net || a.price - b.price);
+        }).filter(choice => choice.net > 0).sort((a, b) => {
+          if (money < 4000) return a.price - b.price || b.net - a.net;
+          return b.net - a.net || a.price - b.price;
+        });
       const choice = candidates[0];
-      if (!choice || choice.net <= 0) return null;
-      if (!choice.probe) return choice;
-      const color = await revealWindow(choice, choice.fee, choice.price);
-      if ((choice.colors.get(color)?.net ?? -Infinity) > 0) return {...choice, color};
+      if (!choice) return null;
+      if (!choice.probe) return {...choice, floor};
+      const color = await revealWindow(choice, choice.fee, choice.price + floor);
+      if ((choice.colors.get(color)?.net ?? -Infinity) > 0) return {...choice, color, floor};
       discarded.add(choice.index);
     }
   }
@@ -1702,6 +1733,8 @@ function runGeodeAuto(mode) {
       const stone = save.pend;
       if (!stone || stone.type === 'none') return;
       if (goal && meetsCashGoal(save.money + value, goal)) return;
+      // 序盤は確定した利益を守り、ひびによる大きな値下がりを避ける。
+      if (goal && save.money < 4000 && value >= stone.price + (stone.wfee || 0)) return;
       const gap = goal ? goal.amount - save.money : Infinity;
       if (goal?.comparison === 'exact' && value >= gap) return;
       const saleValue = goal?.comparison === 'above' ? amount => Math.min(amount, gap) : undefined;
@@ -1715,6 +1748,7 @@ function runGeodeAuto(mode) {
     const {amount, comparison} = cashGoal;
     const exact = comparison === 'exact';
     const canPayExactly = exact ? exactCashChange(amount) : null;
+    let skippedTrays = 0;
     const initial = cashGoalSave().money;
     if (exact && (initial - amount) % 10 !== 0) {
       throw new Error('このモードでは所持金が10円単位で変わります。現在の所持金と同じ一の位の目標額を指定してください。');
@@ -1747,10 +1781,11 @@ function runGeodeAuto(mode) {
 
       const match = await cashProfitStone(shop, save, gap);
       if (!match) {
-        if (cashGoalSave().money < 270) throw new Error('石を買って所持金を増やすための資金が足りません。');
+        if (++skippedTrays >= 15) throw new Error('予算内で利益を見込める石が見つからないため停止しました。');
         await refreshCashGoalShop(view);
         continue;
       }
+      skippedTrays = 0;
       await buyAndCrack(match, match.color);
       await polishForProfit(cashGoal);
       await settleStone();
